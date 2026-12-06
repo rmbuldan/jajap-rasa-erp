@@ -1,0 +1,6 @@
+Unggah SEMUA isi folder ini ke repository GitHub (termasuk folder icons, config.js, dan .nojekyll).
+Alamat aplikasi: https://NAMA-GITHUB.github.io/NAMA-REPO/
+Karyawan: buka alamat itu, login. Android: Chrome menu titik tiga > Install aplikasi / Tambahkan ke layar utama (atau tombol hijau Install Aplikasi di aplikasi).
+Agar perangkat baru langsung terhubung: Owner login, buka menu Tim, salin Link Pengaturan Perangkat Baru, kirim ke karyawan.
+Atau isi config.js sekali (hanya URL dan kunci publishable).
+Setiap memperbarui index.html, naikkan VERSION di sw.js (jajap-v2 menjadi jajap-v3, dst).
