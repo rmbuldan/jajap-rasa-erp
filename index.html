@@ -799,7 +799,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-coffee-700 mb-1">Nama Karyawan</label>
-                <input type="text" id="exp-gaji-nama" list="employee-names" placeholder="Pilih / ketik nama karyawan" required class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-coffee-50" />
+                <select id="exp-gaji-nama" required class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-coffee-50" ></select>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-coffee-700 mb-1">Komponen Penggajian</label>
@@ -1301,7 +1301,7 @@
             </div>
             <div>
               <label class="block font-semibold text-coffee-700 mb-1">Nama Karyawan</label>
-              <input type="text" id="abs-nama" list="employee-names" placeholder="Pilih / ketik nama karyawan" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
+              <select id="abs-nama" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" ></select>
             </div>
             <div>
               <label class="block font-semibold text-coffee-700 mb-1">Catatan Shift</label>
@@ -1346,7 +1346,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label class="block font-semibold text-coffee-700 mb-1">Nama Karyawan</label>
-                <input type="text" id="sdm-pay-nama" list="employee-names" oninput="autoFillSdmSalaryNominal()" placeholder="Pilih / ketik nama karyawan" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
+                <select id="sdm-pay-nama" onchange="autoFillSdmSalaryNominal()" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" ></select>
               </div>
               <div>
                 <label class="block font-semibold text-coffee-700 mb-1">Nominal Bayar</label>
@@ -1421,7 +1421,6 @@
         <h2 class="font-display font-bold text-lg sm:text-xl text-coffee-900">Tim, Akun &amp; Gaji per Karyawan</h2>
         <p class="text-xs text-coffee-600">Tambah karyawan, atur role akses, serta gaji pokok, uang makan, dan bonus per orang. Kalkulator di bawah menghitung pembagian untuk seluruh tim secara langsung.</p>
       </div>
-      <datalist id="employee-names"></datalist>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-5 bg-white rounded-2xl border border-coffee-200 p-4 sm:p-5 shadow-sm space-y-3">
@@ -1448,9 +1447,8 @@
               <span>Hubungkan / perbarui akun login di Supabase (akun dengan email di atas harus sudah dibuat di Authentication).</span></label>
             <div>
               <label class="block font-semibold text-coffee-700 mb-1">Skema Penghasilan</label>
-              <div class="grid grid-cols-2 gap-1.5" id="emp-skema-btns">
-                <button type="button" data-skema="standar" onclick="setEmpSkema('standar')" class="touch-btn px-2 py-2 rounded-xl border text-[11px] font-bold min-h-0">Gaji + bonus per cup</button>
-                <button type="button" data-skema="gaji" onclick="setEmpSkema('gaji')" class="touch-btn px-2 py-2 rounded-xl border text-[11px] font-bold min-h-0">Gaji tetap saja</button>
+              <div class="grid grid-cols-3 gap-1.5" id="emp-skema-btns">
+                <button type="button" data-skema="standar" onclick="setEmpSkema('standar')" class="touch-btn px-2 py-2 rounded-xl border text-[11px] font-bold min-h-0">Gaji + bonus</button>
                 <button type="button" data-skema="bagi_hasil" onclick="setEmpSkema('bagi_hasil')" class="touch-btn px-2 py-2 rounded-xl border text-[11px] font-bold min-h-0">Bagi hasil laba</button>
                 <button type="button" data-skema="none" onclick="setEmpSkema('none')" class="touch-btn px-2 py-2 rounded-xl border text-[11px] font-bold min-h-0">Tidak digaji</button>
               </div>
@@ -1462,24 +1460,16 @@
               <input type="number" min="0" max="100" step="0.1" id="emp-bagi" placeholder="mis. 30" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
               <p class="text-[10px] text-coffee-500 mt-1">Bukan biaya: dihitung dari laba bersih setelah gaji, biaya tetap, BOP, dan waste. Tidak mengurangi laba yang dilaporkan.</p>
             </div>
-            <div id="emp-box-pay" class="grid grid-cols-3 gap-2">
-              <div><label class="block font-semibold text-coffee-700 mb-1">Gaji Pokok / bln</label>
-                <input type="number" min="0" id="emp-pokok" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
-              <div id="emp-f-makan"><label class="block font-semibold text-coffee-700 mb-1">Uang Makan / hari</label>
-                <input type="number" min="0" id="emp-makan" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
-              <div id="emp-f-porsi"><label class="block font-semibold text-coffee-700 mb-1">Porsi Cup (%)</label>
-                <input type="number" min="0" max="100" id="emp-porsi" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
-            </div>
-            <div id="emp-box-bonus" class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 space-y-2">
-              <p class="font-bold text-amber-950">Bonus bertingkat per cup (berdasarkan total cup bulan itu)</p>
+            <div id="emp-box-pay" class="space-y-2">
               <div class="grid grid-cols-2 gap-2">
-                <div><label class="block font-semibold text-amber-900 mb-1">Tier 1 sampai (cup)</label><input type="number" min="0" id="emp-t1max" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white" /></div>
-                <div><label class="block font-semibold text-amber-900 mb-1">Tarif Tier 1 / cup</label><input type="number" min="0" id="emp-t1rate" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white" /></div>
-                <div><label class="block font-semibold text-amber-900 mb-1">Tier 2 sampai (cup)</label><input type="number" min="0" id="emp-t2max" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white" /></div>
-                <div><label class="block font-semibold text-amber-900 mb-1">Tarif Tier 2 / cup</label><input type="number" min="0" id="emp-t2rate" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white" /></div>
-                <div class="col-span-2"><label class="block font-semibold text-amber-900 mb-1">Tarif Tier 3 / cup (di atas Tier 2)</label><input type="number" min="0" id="emp-t3rate" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white" /></div>
+                <div><label class="block font-semibold text-coffee-700 mb-1">Gaji Pokok / bln</label>
+                  <input type="number" min="0" id="emp-pokok" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
+                <div><label class="block font-semibold text-coffee-700 mb-1">Uang Makan / hari hadir</label>
+                  <input type="number" min="0" id="emp-makan" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
               </div>
-              <p class="text-[10px] text-amber-800">Porsi Cup = bagian dari total cup yang dihitung sebagai bonus karyawan ini. Isi 100% untuk satu orang, atau bagi antar karyawan (jumlah ideal 100%).</p>
+              <label class="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-amber-950 font-semibold"><input type="checkbox" id="emp-bonus" class="mt-0.5" />
+                <span>Dapat bonus per cup<br><span class="font-normal text-[10px] text-amber-800">Bonus = total cup × tarif dasar (diatur di Dashboard), dibagi rata ke semua karyawan yang dicentang. Yang tidak dicentang tidak menerima bonus.</span></span></label>
+              <p class="text-[10px] text-coffee-500">Tombol Edit hanya mengoreksi nilai yang berlaku sekarang. Untuk kenaikan/perubahan gaji yang berlaku mulai bulan tertentu, gunakan <b>Update gaji</b> di daftar karyawan.</p>
             </div>
             <label class="flex items-center gap-2 font-semibold text-coffee-700"><input type="checkbox" id="emp-aktif" checked /> Karyawan aktif</label>
             <div class="flex gap-2">
@@ -1495,8 +1485,7 @@
             <table class="w-full min-w-[640px] text-left border-collapse text-xs">
               <thead><tr class="border-b border-coffee-200 text-coffee-600">
                 <th class="py-2 px-2 font-bold">Nama</th><th class="py-2 px-2 font-bold">ID Login / Role</th>
-                <th class="py-2 px-2 font-bold text-right">Gaji Pokok</th><th class="py-2 px-2 font-bold text-right">Makan/hr</th>
-                <th class="py-2 px-2 font-bold text-right">Porsi Cup</th><th class="py-2 px-2 font-bold text-center">Status</th><th class="py-2 px-2 font-bold text-center">Aksi</th>
+                <th class="py-2 px-2 font-bold text-right" colspan="3">Penghasilan (berlaku sekarang)</th><th class="py-2 px-2 font-bold text-center">Status</th><th class="py-2 px-2 font-bold text-center">Aksi</th>
               </tr></thead>
               <tbody id="employee-table-body" class="divide-y divide-coffee-100"></tbody>
             </table>
@@ -1508,7 +1497,7 @@
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h3 class="font-display font-bold text-base sm:text-lg text-coffee-900">🧮 Kalkulator Gaji Interaktif (seluruh tim)</h3>
-            <p class="text-xs text-coffee-600">Ubah total cup, hari hadir, atau porsi cup untuk melihat pembagian gaji dan bonus secara langsung. Angka awal diambil dari data aktual bulan terpilih.</p>
+            <p class="text-xs text-coffee-600">Geser jumlah cup, ubah hari hadir, atau centang/ubah penerima bonus untuk melihat hasilnya langsung. Angka awal diambil dari data aktual bulan terpilih. Ini hanya simulasi, tidak mengubah data.</p>
           </div>
           <div class="flex flex-wrap items-end gap-2 text-xs">
             <div><label class="block font-semibold text-coffee-700 mb-1">Bulan</label>
@@ -1524,10 +1513,15 @@
           <div><label class="block font-semibold text-coffee-700 mb-1">Atau ketik jumlah cup</label>
             <input type="number" min="0" id="calc-cup-input" oninput="syncCalcCup('input')" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-bold" /></div>
         </div>
+        <div class="flex flex-wrap items-end gap-3 text-xs">
+          <div><label class="block font-semibold text-coffee-700 mb-1">Hari hadir semua karyawan (opsional)</label>
+            <input type="number" min="0" max="31" id="calc-hadir-all" oninput="applyCalcHadirAll()" placeholder="mis. 26" class="w-32 px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-bold" /></div>
+          <p id="calc-bonus-info" class="flex-1 min-w-[220px] bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-amber-950"></p>
+        </div>
         <div class="overflow-x-auto">
-          <table class="w-full min-w-[780px] text-left border-collapse text-xs">
+          <table class="w-full min-w-[820px] text-left border-collapse text-xs">
             <thead><tr class="border-b border-coffee-200 text-coffee-600">
-              <th class="py-2 px-2 font-bold">Karyawan</th><th class="py-2 px-2 font-bold">Hari hadir</th><th class="py-2 px-2 font-bold">Porsi cup %</th>
+              <th class="py-2 px-2 font-bold">Karyawan</th><th class="py-2 px-2 font-bold">Hari hadir</th><th class="py-2 px-2 font-bold text-center">Bonus cup</th>
               <th class="py-2 px-2 font-bold text-right">Pokok</th><th class="py-2 px-2 font-bold text-right">Uang makan</th><th class="py-2 px-2 font-bold text-right">Bonus</th>
               <th class="py-2 px-2 font-bold text-right">Total hak</th><th class="py-2 px-2 font-bold text-right">Sudah dibayar</th><th class="py-2 px-2 font-bold text-right">Sisa</th>
             </tr></thead>
@@ -1908,28 +1902,33 @@
                 <div class="bg-coffee-800 p-2.5 rounded-xl"><span class="text-[10px] text-coffee-300 block">HPP</span><span id="sim-out-hpp" class="font-bold">Rp0</span></div>
                 <div class="bg-coffee-800 p-2.5 rounded-xl"><span class="text-[10px] text-coffee-300 block">Gaji tim <span id="sim-tier-pill"></span></span><span id="sim-out-gaji" class="font-bold text-sky-300">Rp0</span></div>
                 <div class="bg-coffee-800 p-2.5 rounded-xl"><span class="text-[10px] text-coffee-300 block">Biaya tetap</span><span id="sim-out-fixed" class="font-bold">Rp0</span></div>
-                <div class="bg-coffee-800 p-2.5 rounded-xl"><span class="text-[10px] text-coffee-300 block">Disisihkan (cadangan + cicilan)</span><span id="sim-out-reserve" class="font-bold">Rp0</span></div>
+                <div class="bg-coffee-800 p-2.5 rounded-xl"><span class="text-[10px] text-coffee-300 block">Cadangan operasional (dari laba kotor)</span><span id="sim-out-reserve" class="font-bold">Rp0</span></div>
                 <div class="bg-emerald-900/90 p-2.5 rounded-xl border border-emerald-600/40"><span class="text-[10px] text-emerald-200 block">Laba bersih</span><span id="sim-out-owner-profit" class="font-extrabold text-emerald-300">Rp0</span></div>
               </div>
               <div id="sim-share-box" class="hidden bg-amber-900/50 border border-amber-700/50 rounded-xl p-2.5 text-xs"></div>
               <p id="sim-breakeven" class="text-[11px] text-coffee-200"></p>
             </div>
 
-            <details class="rounded-xl border border-coffee-200 bg-coffee-50/60 p-3 space-y-3">
-              <summary class="cursor-pointer text-xs font-bold text-coffee-800">⚙️ Pengaturan lanjutan (listrik, cicilan, cadangan, tarif bonus bawaan)</summary>
+            <div class="rounded-xl border border-coffee-200 bg-coffee-50/60 p-3 space-y-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Cadangan Operasional (% dari laba kotor)</label>
+                <div class="rp-input-wrap"><input type="number" min="0" max="100" step="0.1" id="set-cadangan-pct" oninput="updateLiveSimulator()" /><span class="rp-prefix">%</span></div>
+                <p class="text-[10px] text-coffee-500 mt-1">Bagian laba kotor yang otomatis disisihkan ke Dompet Operasional. Bawaan 15%.</p>
+              </div>
+            <div class="hidden" aria-hidden="true">
             <div id="legacy-pay-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Gaji Pokok Bulanan (belum ada karyawan di Tim)</label>
-                <div class="rp-input-wrap"><span class="rp-prefix">Rp</span><input type="number" id="set-gaji-pokok" oninput="updateLiveSimulator()" required /></div>
+                <div class="rp-input-wrap"><span class="rp-prefix">Rp</span><input type="number" id="set-gaji-pokok" oninput="updateLiveSimulator()" /></div>
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Uang Makan / Hari Hadir</label>
-                <div class="rp-input-wrap"><span class="rp-prefix">Rp</span><input type="number" id="set-uang-makan" oninput="updateLiveSimulator()" required /></div>
+                <div class="rp-input-wrap"><span class="rp-prefix">Rp</span><input type="number" id="set-uang-makan" oninput="updateLiveSimulator()" /></div>
               </div>
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Biaya Listrik Bulanan</label>
-              <div class="rp-input-wrap"><span class="rp-prefix">Rp</span><input type="number" id="set-listrik" oninput="updateLiveSimulator()" required /></div>
+              <div class="rp-input-wrap"><span class="rp-prefix">Rp</span><input type="number" id="set-listrik" oninput="updateLiveSimulator()" /></div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1937,21 +1936,23 @@
                 <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Cicilan Operasional Harian</label>
                 <div class="rp-input-wrap">
                   <span class="rp-prefix">Rp</span>
-                  <input type="number" step="0.01" id="set-cicilan-harian" oninput="updateLiveSimulator()" required />
+                  <input type="number" step="0.01" id="set-cicilan-harian" oninput="updateLiveSimulator()" />
                 </div>
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Cadangan Operasional / Cup</label>
                 <div class="rp-input-wrap">
                   <span class="rp-prefix">Rp</span>
-                  <input type="number" id="set-cadangan-cup" oninput="updateLiveSimulator()" required />
+                  <input type="number" id="set-cadangan-cup" oninput="updateLiveSimulator()" />
                 </div>
               </div>
             </div>
 
+            </div>
+
             <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 space-y-3">
-              <p class="text-xs font-bold text-amber-950">🏆 Tarif Bonus Bertingkat Bawaan (total cup / bulan)</p>
-              <p class="text-[10px] text-amber-800 -mt-2">Dipakai sebagai isian awal karyawan baru dan bila karyawan tidak punya tarif sendiri. Tarif per orang diubah di menu Tim.</p>
+              <p class="text-xs font-bold text-amber-950">🏆 Tarif Bonus per Cup (pengaturan dasar, total cup / bulan)</p>
+              <p class="text-[10px] text-amber-800 -mt-2">Satu tarif untuk seluruh tim. Bonus = total cup × tarif, lalu dibagi rata ke karyawan yang dicentang "Dapat bonus per cup" di menu Tim.</p>
 
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs">
                 <span class="sm:col-span-4 font-semibold text-coffee-800">Tier 1 (Di bawah batas 1):</span>
@@ -1998,7 +1999,7 @@
                 </div>
               </div>
             </div>
-            </details>
+            </div>
 
             <button type="submit" class="touch-btn w-full py-3 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-xs shadow transition">
               💾 Simpan Pengaturan
@@ -2061,6 +2062,30 @@
   </div>
 
   <!-- Modal: Pembayaran Biaya Tetap -->
+  <div id="modal-emp-update" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <form onsubmit="saveEmpUpdate(event)" class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl border border-coffee-200 text-xs max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-coffee-100 pb-2">
+        <h3 class="font-display font-bold text-base text-coffee-900">📈 Update Gaji</h3>
+        <button type="button" onclick="closeEmpUpdate()" class="text-coffee-500 hover:text-coffee-900 text-lg min-h-0" aria-label="Tutup">✕</button>
+      </div>
+      <input type="hidden" id="eu-id" />
+      <p class="bg-coffee-50 rounded-xl p-3 font-bold text-sm text-coffee-900" id="eu-name"></p>
+      <div><label class="block font-semibold text-coffee-700 mb-1">Berlaku mulai bulan</label>
+        <input type="month" id="eu-month" required class="w-full px-3 py-2 rounded-xl border border-sky-300 bg-sky-50 font-bold" />
+        <p class="text-[10px] text-coffee-500 mt-1">Bulan sebelumnya tetap memakai gaji lama, jadi gaji yang sudah dibayar tidak berubah hitungannya.</p></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="block font-semibold text-coffee-700 mb-1">Gaji Pokok / bln</label><input type="number" min="0" id="eu-pokok" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
+        <div><label class="block font-semibold text-coffee-700 mb-1">Uang Makan / hari</label><input type="number" min="0" id="eu-makan" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
+      </div>
+      <label class="flex items-center gap-2 font-semibold text-coffee-700"><input type="checkbox" id="eu-bonus" /> Dapat bonus per cup</label>
+      <div><p class="font-semibold text-coffee-700 mb-1">Riwayat gaji</p><div id="eu-history" class="bg-coffee-50 rounded-xl px-3 py-2 text-coffee-800"></div></div>
+      <div class="flex gap-2 pt-1">
+        <button type="submit" class="touch-btn flex-1 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold">Simpan Update Gaji</button>
+        <button type="button" onclick="closeEmpUpdate()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold">Batal</button>
+      </div>
+    </form>
+  </div>
+
   <div id="modal-fc-pay" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
     <form onsubmit="submitFixedCostPay(event)" class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl border border-coffee-200 text-xs">
       <div class="flex items-center justify-between border-b border-coffee-100 pb-2">
@@ -3187,30 +3212,43 @@
     }
 
     // ===== Gaji per karyawan (employees[]) =====
-    // skema: 'standar' (pokok + makan + bonus cup), 'gaji' (gaji tetap saja), 'bagi_hasil' (persen laba), 'none' (tidak digaji)
+    // skema: 'standar' (pokok + makan + bonus cup), 'bagi_hasil' (persen laba), 'none' (tidak digaji). 'gaji' = data lama (gaji tetap saja).
+    // Gaji berlaku per bulan lewat pay_history [{berlaku:'YYYY-MM', gaji_pokok, uang_makan, bonus_cup}] (tombol "Update gaji").
     function empSkema(e) { return e.skema || 'standar'; }
     function payrollEmployees() {
-      return (appState.employees || []).filter(e => e.aktif !== false && e.gaji_pokok != null && e.gaji_pokok !== '' && ['standar', 'gaji'].includes(empSkema(e)));
+      return (appState.employees || []).filter(e => e.aktif !== false && ['standar', 'gaji'].includes(empSkema(e)));
     }
     function profitShareEmployees() {
       return (appState.employees || []).filter(e => e.aktif !== false && empSkema(e) === 'bagi_hasil' && Number(e.bagi_hasil_pct || 0) > 0);
     }
-    function employeeRate(emp, totalCup) {
-      const s = appState.settings || {};
-      const t1m = Number(emp.tier1_max ?? s.tier1_max ?? 150), t2m = Number(emp.tier2_max ?? s.tier2_max ?? 200);
-      const r1 = Number(emp.tier1_rate ?? s.tier1_rate ?? 500), r2 = Number(emp.tier2_rate ?? s.tier2_rate ?? 700), r3 = Number(emp.tier3_rate ?? s.tier3_rate ?? 1000);
-      if (totalCup > t2m) return { tier: 3, rate: r3 };
-      if (totalCup >= t1m) return { tier: 2, rate: r2 };
-      return { tier: 1, rate: r1 };
+    function pickEffective(list, month) {
+      const h = (list || []).filter(x => x && x.berlaku).slice().sort((a, b) => a.berlaku.localeCompare(b.berlaku));
+      if (!h.length) return null;
+      let src = h[0];
+      for (const x of h) if (x.berlaku <= month) src = x;
+      return src;
     }
-    function employeePay(emp, o) {
-      const ri = employeeRate(emp, o.totalCup);
-      const sk = empSkema(emp);
-      const pokok = ['none', 'bagi_hasil'].includes(sk) ? 0 : (o.pokok != null ? Number(o.pokok) : Number(emp.gaji_pokok || 0));
-      const makan = sk === 'standar' ? Number(o.hadir || 0) * Number(emp.uang_makan || 0) : 0;
-      const porsi = sk === 'standar' ? Number(emp.porsi_cup || 0) : 0;
-      const bonus = Number(o.totalCup || 0) * (porsi / 100) * ri.rate;
-      return { pokok, makan, bonus, total: pokok + makan + bonus, tier: ri.tier, rate: ri.rate, hadir: Number(o.hadir || 0), porsi };
+    // Pengaturan gaji karyawan yang berlaku pada bulan tertentu (YYYY-MM).
+    function empConfig(emp, month) {
+      const eff = pickEffective(emp.pay_history, month);
+      const src = eff || emp;
+      const legacyGaji = empSkema(emp) === 'gaji';
+      let bonus;
+      if (eff && eff.bonus_cup !== undefined) bonus = !!eff.bonus_cup;
+      else {
+        const be = !eff ? pickEffective(emp.bonus_hist, month) : null; // pemakai non-owner hanya menerima bonus_hist
+        if (be) bonus = !!be.bonus_cup;
+        else bonus = src.bonus_cup !== undefined ? !!src.bonus_cup : Number(src.porsi_cup || 0) > 0;
+      }
+      return {
+        berlaku: eff ? eff.berlaku : null,
+        gaji_pokok: Number(src.gaji_pokok || 0),
+        uang_makan: legacyGaji ? 0 : Number(src.uang_makan || 0),
+        bonus_cup: legacyGaji ? false : bonus
+      };
+    }
+    function syncBonusHistory(emp) {
+      emp.bonus_hist = (emp.pay_history || []).map(h => ({ berlaku: h.berlaku, bonus_cup: !!h.bonus_cup }));
     }
     function employeeHadirCount(emp, inRange) {
       return (appState.attendance || []).filter(a => a.status === 'Hadir' && a.nama_karyawan === emp.nama && inRange(a.tanggal || '')).length;
@@ -3218,6 +3256,58 @@
     function employeePaidAmount(emp, monthStr) {
       return (appState.expenses || []).filter(ex => ex.jenis === 'GAJI' && ex.karyawan === emp.nama &&
         (ex.periode_gaji || (ex.tanggal || '').slice(0, 7)) === monthStr).reduce((t, ex) => t + Number(ex.nominal || 0), 0);
+    }
+    // Penerima bonus cup pada bulan tertentu (override: {id: true/false} untuk skenario kalkulator).
+    function bonusRecipients(month, override) {
+      return payrollEmployees().filter(e => empSkema(e) === 'standar' &&
+        (override && override[e.id] !== undefined ? !!override[e.id] : empConfig(e, month).bonus_cup));
+    }
+    // Hitungan gaji satu bulan. Bonus = total cup x tarif dasar (tier), dibagi rata ke penerima bonus saja.
+    function computePayroll(month, o) {
+      o = o || {};
+      const totalCup = o.totalCup != null ? Number(o.totalCup) : monthCups(month);
+      const bi = computeBonusRate(totalCup);
+      const recips = bonusRecipients(month, o.bonusMap);
+      const pool = recips.length ? Math.round(totalCup * bi.rate) : 0;
+      const share = recips.length ? Math.round(pool / recips.length) : 0;
+      const rows = payrollEmployees().map(e => {
+        const cfg = empConfig(e, month);
+        const hadir = o.hadirMap && o.hadirMap[e.id] != null ? Number(o.hadirMap[e.id])
+          : (o.hadirAll != null ? Number(o.hadirAll) : employeeHadirCount(e, d => d.startsWith(month)));
+        const isR = recips.includes(e);
+        const pokok = cfg.gaji_pokok, makan = hadir * cfg.uang_makan, bonus = isR ? share : 0;
+        const total = pokok + makan + bonus, paid = employeePaidAmount(e, month);
+        return { emp: e, cfg, hadir, pokok, makan, bonus, isRecipient: isR, total, paid, sisa: total - paid };
+      });
+      const sum = k => rows.reduce((t, r) => t + r[k], 0);
+      return { month, totalCup, tier: bi.tier, rate: bi.rate, pool, recipients: recips.length, share, rows,
+        pokok: sum('pokok'), makan: sum('makan'), bonus: sum('bonus'), total: sum('total'), paid: sum('paid') };
+    }
+    // Hitungan gaji untuk rentang tanggal dashboard: pokok per bulan sesuai gaji yang berlaku di bulan itu (prorata).
+    function computeRangePayroll(from, to, totalCup) {
+      const months = [];
+      if (from && to && from <= to) {
+        let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7));
+        const ey = Number(to.slice(0, 4)), em = Number(to.slice(5, 7));
+        while (y < ey || (y === ey && m <= em)) { months.push(`${y}-${String(m).padStart(2, '0')}`); m++; if (m > 12) { m = 1; y++; } }
+      }
+      const endMonth = (to || TODAY_STR).slice(0, 7);
+      const bi = computeBonusRate(totalCup);
+      const recips = bonusRecipients(endMonth);
+      const share = recips.length ? Math.round(totalCup * bi.rate / recips.length) : 0;
+      let pokok = 0, makan = 0, bonus = 0;
+      payrollEmployees().forEach(e => {
+        months.forEach(mo => {
+          const last = new Date(Number(mo.slice(0, 4)), Number(mo.slice(5, 7)), 0).getDate();
+          const a = from > `${mo}-01` ? from : `${mo}-01`, b = to < `${mo}-${String(last).padStart(2, '0')}` ? to : `${mo}-${String(last).padStart(2, '0')}`;
+          pokok += getProratedMonthlyAmount(a, b, empConfig(e, mo).gaji_pokok);
+        });
+        (appState.attendance || []).forEach(at => {
+          if (at.status === 'Hadir' && at.nama_karyawan === e.nama && isWithinDashboardRange(at.tanggal || '')) makan += empConfig(e, (at.tanggal || '').slice(0, 7)).uang_makan;
+        });
+        if (recips.includes(e)) bonus += share;
+      });
+      return { pokok, makan, bonus, total: pokok + makan + bonus, tier: bi.tier, rate: bi.rate };
     }
 
     function computeBonusRate(totalCup) {
@@ -3238,12 +3328,8 @@
 
       const bonusInfo = computeBonusRate(totalCup);
       // Gaji hanya dari karyawan di menu Tim. Tanpa karyawan, total hak = Rp0.
-      let hakPokok = 0, hakMakan = 0, hakBonus = 0;
-      payrollEmployees().forEach(e => {
-        const pay = employeePay(e, { hadir: employeeHadirCount(e, d => d.startsWith(monthStr)), totalCup });
-        hakPokok += pay.pokok; hakMakan += pay.makan; hakBonus += pay.bonus;
-      });
-      const totalHak = hakPokok + hakMakan + hakBonus;
+      const pr = computePayroll(monthStr, { totalCup });
+      const hakPokok = pr.pokok, hakMakan = pr.makan, hakBonus = pr.bonus, totalHak = pr.total;
 
       // Pembayaran dihitung ke periode gaji yang dipilih saat transaksi dibuat.
       // Data lama tanpa periode_gaji tetap dipetakan ke bulan tanggal pembayarannya.
@@ -3314,14 +3400,18 @@
       const ketEl = document.getElementById('sdm-pay-ket');
       // Bila nama cocok dengan karyawan yang punya pengaturan gaji, isi nominal sesuai hak orang itu.
       const payName = (document.getElementById('sdm-pay-nama')?.value || '').trim();
-      const emp = payrollEmployees().find(e => e.nama === payName);
-      if (emp) {
-        const ep = employeePay(emp, { hadir: employeeHadirCount(emp, d => d.startsWith(periode)), totalCup: pay.totalCup });
-        const paid = employeePaidAmount(emp, periode);
-        if (komp === 'Uang Makan') { nomEl.value = Math.round(ep.makan); ketEl.value = `Uang makan ${emp.nama}: ${ep.hadir} hari hadir (${periode})`; return; }
-        if (komp === 'Gaji Pokok Bulanan') { nomEl.value = Math.round(ep.pokok); ketEl.value = `Gaji pokok ${emp.nama} ${periode}`; return; }
-        if (komp === 'Bonus Omzet Tier') { nomEl.value = Math.round(ep.bonus); ketEl.value = `Bonus ${emp.nama}: ${pay.totalCup} cup × ${ep.porsi}% × ${formatRp(ep.rate)} (Tier ${ep.tier})`; return; }
-        if (komp === 'Paket Gaji Lengkap') { nomEl.value = Math.max(0, Math.round(ep.total - paid)); ketEl.value = `Pencairan gaji ${emp.nama} ${periode}`; return; }
+      if (payName) {
+        const row = computePayroll(periode).rows.find(r => r.emp.nama === payName);
+        if (!row) { nomEl.value = 0; ketEl.value = `${payName} tidak memiliki gaji tetap (cek skema di menu Tim)`; return; }
+        const ep = computePayroll(periode);
+        if (komp === 'Uang Makan') { nomEl.value = Math.round(row.makan); ketEl.value = `Uang makan ${payName}: ${row.hadir} hari hadir (${periode})`; return; }
+        if (komp === 'Gaji Pokok Bulanan') { nomEl.value = Math.round(row.pokok); ketEl.value = `Gaji pokok ${payName} ${periode}`; return; }
+        if (komp === 'Bonus Omzet Tier') {
+          nomEl.value = Math.round(row.bonus);
+          ketEl.value = row.isRecipient ? `Bonus ${payName}: ${ep.totalCup} cup × ${formatRp(ep.rate)} ÷ ${ep.recipients} penerima (Tier ${ep.tier})` : `${payName} tidak dapat bonus cup`;
+          return;
+        }
+        if (komp === 'Paket Gaji Lengkap') { nomEl.value = Math.max(0, Math.round(row.total - row.paid)); ketEl.value = `Pencairan gaji ${payName} ${periode}`; return; }
       }
 
       if (komp === 'Uang Makan') {
@@ -5586,7 +5676,7 @@
       } else {
         attBody.innerHTML = attList.map(a => {
           const emp = payrollEmployees().find(e => e.nama === a.nama_karyawan);
-          const makan = a.status === 'Hadir' && emp && empSkema(emp) === 'standar' ? Number(emp.uang_makan || 0) : 0;
+          const makan = a.status === 'Hadir' && emp ? empConfig(emp, (a.tanggal || '').slice(0, 7)).uang_makan : 0;
           return `
             <tr class="hover:bg-coffee-50/70">
               <td class="py-2 px-3 font-bold whitespace-nowrap">${a.tanggal}</td>
@@ -5952,15 +6042,9 @@
       const totalCup = (salesInRange || []).reduce((sum, sale) =>
         sum + (sale.details || []).reduce((detailSum, detail) => detailSum + Number(detail.qty_terjual || 0), 0), 0);
       const bonusInfo = computeBonusRate(totalCup);
-      let hakPokok = 0, hakMakan = 0, hakBonus = 0;
-      payrollEmployees().forEach(e => {
-        const pay = employeePay(e, {
-          hadir: employeeHadirCount(e, d => isWithinDashboardRange(d)), totalCup,
-          pokok: ['none', 'bagi_hasil'].includes(empSkema(e)) ? 0 : getProratedMonthlyAmount(dashboardDateFrom, dashboardDateTo, Number(e.gaji_pokok || 0))
-        });
-        hakPokok += pay.pokok; hakMakan += pay.makan; hakBonus += pay.bonus;
-      });
-      const totalHak = hakPokok + hakMakan + hakBonus;
+      const pr = computeRangePayroll(dashboardDateFrom, dashboardDateTo, totalCup);
+      const hakPokok = pr.pokok, hakMakan = pr.makan, hakBonus = pr.bonus;
+      const totalHak = pr.total;
       const salaryPayments = appState.expenses.filter(ex => ex.jenis === 'GAJI' && isWithinDashboardRange(ex.tanggal));
       const sudahDibayar = salaryPayments.reduce((sum, ex) => sum + Number(ex.nominal || 0), 0);
       return {
@@ -6184,6 +6268,7 @@
       document.getElementById('set-listrik').value = s.listrik;
       document.getElementById('set-cicilan-harian').value = s.cicilan_harian;
       document.getElementById('set-cadangan-cup').value = s.cadangan_cup;
+      document.getElementById('set-cadangan-pct').value = s.cadangan_laba_kotor_pct ?? 15;
       document.getElementById('set-tier1-max').value = s.tier1_max;
       document.getElementById('set-tier1-rate').value = s.tier1_rate;
       document.getElementById('set-tier2-max').value = s.tier2_max;
@@ -6425,7 +6510,7 @@
       let gaji = 0, tierTxt = '';
       if (teamMode) {
         const ps = payrollEmployees();
-        ps.forEach(e => { const pay = employeePay(e, { hadir: simHari, totalCup: simCup }); gaji += pay.total; });
+        gaji = computePayroll(activeMonth, { totalCup: simCup, hadirAll: simHari }).total;
         tierTxt = ps.length ? '(per karyawan, dari menu Tim)' : '(belum ada karyawan di menu Tim)';
       } else {
         const pokok = Number(document.getElementById('set-gaji-pokok').value) || 0;
@@ -6437,8 +6522,9 @@
       }
       const fixed = getActiveFixedCostsTotal();
       const bagiList = profitShareEmployees();
-      const cadangan = simCup * (Number(document.getElementById('set-cadangan-cup').value) || 0);
-      const cicilan = (Number(document.getElementById('set-cicilan-harian').value) || 0) * 30;
+      const cadPctEl = document.getElementById('set-cadangan-pct');
+      const cadPct = Math.max(0, Math.min(100, cadPctEl && cadPctEl.value !== '' ? Number(cadPctEl.value) : Number(s.cadangan_laba_kotor_pct ?? 15)));
+      const cadangan = Math.max(0, omzet - hpp) * cadPct / 100;
       const laba = omzet - hpp - gaji - fixed;
       const daysInMonth = new Date(Number(activeMonth.slice(0, 4)), Number(activeMonth.slice(5, 7)), 0).getDate() || 30;
       const perDay = v => formatRp(Math.round(v / daysInMonth));
@@ -6461,7 +6547,7 @@
       document.getElementById('sim-out-hpp').textContent = formatRp(hpp);
       document.getElementById('sim-out-gaji').textContent = formatRp(gaji);
       document.getElementById('sim-out-fixed').textContent = formatRp(fixed);
-      document.getElementById('sim-out-reserve').textContent = formatRp(cadangan + cicilan);
+      document.getElementById('sim-out-reserve').textContent = formatRp(cadangan);
       const pEl = document.getElementById('sim-out-owner-profit');
       pEl.textContent = formatRp(laba);
       pEl.className = `font-extrabold ${laba >= 0 ? 'text-emerald-300' : 'text-red-300'}`;
@@ -6475,7 +6561,7 @@
         box.innerHTML = `<p class="font-bold text-gold-400 mb-1">Bagi hasil laba (bukan biaya)</p>${lines}<div class="flex justify-between border-t border-amber-700/50 mt-1 pt-1"><span>Sisa laba untuk usaha</span><strong>${formatRp(Math.max(0, laba) * (100 - tot) / 100)}</strong></div>`;
         box.classList.remove('hidden');
       } else box.classList.add('hidden');
-      const unit = avg.price - avg.hpp - (Number(document.getElementById('set-cadangan-cup').value) || 0);
+      const unit = avg.price - avg.hpp;
       const be = unit > 0 ? Math.ceil((fixed + gaji) / unit) : null;
       document.getElementById('sim-breakeven').textContent = be == null ? 'Margin per cup tidak positif, titik impas tidak dapat dihitung.'
         : `Titik impas perkiraan: ${fmtNum(be)} cup/bulan (sekitar ${Math.ceil(be / 30)} cup/hari) agar biaya tetap dan gaji tertutup.`;
@@ -6487,7 +6573,10 @@
     function saveAppSettings(e) {
       e.preventDefault();
       syncTierBounds();
+      const cadRaw = document.getElementById('set-cadangan-pct').value;
       appState.settings = {
+        ...(appState.settings || {}),
+        cadangan_laba_kotor_pct: cadRaw === '' ? 15 : Math.max(0, Math.min(100, Number(cadRaw))),
         gaji_pokok: Number(document.getElementById('set-gaji-pokok').value) || 0,
         uang_makan: Number(document.getElementById('set-uang-makan').value) || 0,
         listrik: Number(document.getElementById('set-listrik').value) || 0,
@@ -7105,7 +7194,7 @@
       'saveWalletInitialBalances', 'setCapitalMode', 'submitCashTransfer', 'submitExpenseGaji',
       'submitInvestasiDana', 'submitSdmSalaryPayment', 'submitWalletTransfer', 'submitWithdrawProfit',
       'openResetDataModal', 'confirmResetERPData', 'exportERPData',
-      'saveEmployeeForm', 'deleteEmployee', 'linkEmployeeAccount', 'changeEmployeeRole', 'unlinkEmployeeAccount',
+      'saveEmployeeForm', 'openEmpUpdate', 'saveEmpUpdate', 'deleteEmployee', 'linkEmployeeAccount', 'changeEmployeeRole', 'unlinkEmployeeAccount',
       'deleteAttendance', 'deletePremixFromModal', 'deleteSale', 'deleteMenuFromModal', 'deleteRecipeLine', 'deletePremixBatch',
       'deleteMasterItem', 'deleteInvestmentItem', 'deleteFixedCostItem', 'deleteFixedCostBill', 'deleteExpenseItem',
       'deleteWaste', 'deleteAsset'
@@ -7256,15 +7345,19 @@
         .reduce((t, sale) => t + (sale.details || []).reduce((s, d) => s + Number(d.qty_terjual || 0) * Number(d.harga_satuan || 0), 0), 0);
     }
 
+    function fillEmployeeSelect(id, placeholder, lockName) {
+      const el = document.getElementById(id); if (!el) return;
+      const prev = el.value;
+      const names = (appState.employees || []).filter(e => e.aktif !== false).map(e => e.nama);
+      el.innerHTML = `<option value="">${placeholder}</option>` + names.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+      if (lockName) { el.value = lockName; el.disabled = true; }
+      else { el.disabled = false; if (names.includes(prev)) el.value = prev; }
+    }
     function refreshEmployeeInputs() {
-      const dl = document.getElementById('employee-names');
-      if (dl) dl.innerHTML = (appState.employees || []).filter(e => e.aktif !== false).map(e => `<option value="${escHtml(e.nama)}"></option>`).join('');
-      const abs = document.getElementById('abs-nama');
-      if (abs && currentRole === 'operasional') {
-        const me = myEmployee();
-        if (me) { abs.value = me.nama; abs.readOnly = true; }
-        else { abs.readOnly = false; }
-      } else if (abs) { abs.readOnly = false; }
+      const me = currentRole === 'operasional' ? myEmployee() : null;
+      fillEmployeeSelect('abs-nama', 'Pilih karyawan…', me ? me.nama : '');
+      fillEmployeeSelect('sdm-pay-nama', 'Pilih karyawan…', '');
+      fillEmployeeSelect('exp-gaji-nama', 'Pilih karyawan…', '');
     }
 
     function renderTeamViews() {
@@ -7294,35 +7387,40 @@
       tb.innerHTML = list.map(e => {
         const role = roleOfLogin(e.login_id);
         const roleTxt = e.login_id ? `<span class="font-mono">${escHtml(e.login_id)}</span><br><span class="px-1.5 py-0.5 rounded bg-coffee-100 text-coffee-800 text-[10px] font-bold">${role ? escHtml(ROLE_LABEL[role] || role) : 'akun belum terhubung'}</span>` : '<span class="text-coffee-500">belum punya ID</span>';
+        const sk = empSkema(e), salaried = sk === 'standar' || sk === 'gaji';
+        let pay;
+        if (sk === 'bagi_hasil') pay = `Bagi hasil ${Number(e.bagi_hasil_pct || 0)}% laba`;
+        else if (sk === 'none') pay = '<span class="text-coffee-500">Tidak digaji</span>';
+        else {
+          const c = empConfig(e, CURRENT_MONTH);
+          pay = `<strong>${formatRp(c.gaji_pokok)}</strong> · makan ${formatRp(c.uang_makan)}/hr · ` +
+            (c.bonus_cup ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">dapat bonus cup</span>' : '<span class="text-coffee-500">tanpa bonus cup</span>') +
+            (c.berlaku && c.berlaku !== '0000-00' ? `<br><span class="text-[10px] text-coffee-500">berlaku sejak ${c.berlaku}</span>` : '');
+        }
         return `<tr class="${e.aktif === false ? 'opacity-55' : ''}">
           <td class="py-2 px-2 font-bold text-coffee-900">${escHtml(e.nama)}</td>
           <td class="py-2 px-2">${roleTxt}</td>
-          <td class="py-2 px-2 text-right" colspan="3">${empSkema(e) === 'bagi_hasil' ? `Bagi hasil ${Number(e.bagi_hasil_pct || 0)}% laba` : empSkema(e) === 'none' ? '<span class="text-coffee-500">Tidak digaji</span>' :
-            `${formatRp(e.gaji_pokok || 0)}${empSkema(e) === 'standar' ? ` · makan ${formatRp(e.uang_makan || 0)}/hr · porsi ${Number(e.porsi_cup || 0)}%` : ' (gaji tetap)'}`}</td>
+          <td class="py-2 px-2 text-right" colspan="3">${pay}</td>
           <td class="py-2 px-2 text-center"><button type="button" onclick="toggleEmployeeActive(${e.id})" class="px-2.5 py-1 rounded-full text-[10px] font-bold min-h-0 ${e.aktif === false ? 'bg-coffee-200 text-coffee-700' : 'bg-emerald-100 text-emerald-800'}">${e.aktif === false ? 'Nonaktif' : 'Aktif'}</button></td>
-          <td class="py-2 px-2 text-center whitespace-nowrap"><button type="button" onclick="editEmployee(${e.id})" class="text-coffee-700 hover:underline font-bold min-h-0">Edit</button> · <button type="button" onclick="deleteEmployee(${e.id})" class="text-red-600 hover:underline font-bold min-h-0">Hapus</button></td>
+          <td class="py-2 px-2 text-center whitespace-nowrap"><button type="button" onclick="editEmployee(${e.id})" class="text-coffee-700 hover:underline font-bold min-h-0">Edit</button>${salaried ? ` · <button type="button" onclick="openEmpUpdate(${e.id})" class="text-sky-700 hover:underline font-bold min-h-0">Update gaji</button>` : ''} · <button type="button" onclick="deleteEmployee(${e.id})" class="text-red-600 hover:underline font-bold min-h-0">Hapus</button></td>
         </tr>`;
       }).join('');
     }
-    const SKEMA_LABEL = { standar: 'Gaji + bonus cup', gaji: 'Gaji tetap', bagi_hasil: 'Bagi hasil laba', none: 'Tidak digaji' };
+    const SKEMA_LABEL = { standar: 'Gaji + bonus cup', bagi_hasil: 'Bagi hasil laba', none: 'Tidak digaji' };
     const SKEMA_HINT = {
-      standar: 'Gaji pokok, uang makan per hari hadir, dan bonus bertingkat dari porsi cup. Dicatat sebagai biaya gaji.',
-      gaji: 'Hanya gaji pokok tetap per bulan. Dicatat sebagai biaya gaji dan mengurangi laba.',
+      standar: 'Gaji pokok, uang makan per hari hadir, dan (bila dicentang) bagian bonus per cup. Dicatat sebagai biaya gaji.',
       bagi_hasil: 'Menerima persen dari laba bersih. Bukan biaya, jadi laba usaha tidak berkurang.',
       none: 'Tidak ada gaji. Penghasilan diambil lewat Tarik Laba di Keuangan.'
     };
     function setEmpSkema(sk) {
+      if (sk === 'gaji') sk = 'standar';
       document.getElementById('emp-skema').value = sk;
       document.querySelectorAll('#emp-skema-btns button').forEach(b => {
         const on = b.dataset.skema === sk;
         b.className = 'touch-btn px-2 py-2 rounded-xl border text-[11px] font-bold min-h-0 ' + (on ? 'bg-coffee-800 text-white border-coffee-800' : 'bg-white text-coffee-800 border-coffee-200');
       });
       document.getElementById('emp-skema-hint').textContent = SKEMA_HINT[sk];
-      const payOn = sk === 'standar' || sk === 'gaji';
-      document.getElementById('emp-box-pay').classList.toggle('hidden', !payOn);
-      document.getElementById('emp-f-makan').classList.toggle('hidden', sk !== 'standar');
-      document.getElementById('emp-f-porsi').classList.toggle('hidden', sk !== 'standar');
-      document.getElementById('emp-box-bonus').classList.toggle('hidden', sk !== 'standar');
+      document.getElementById('emp-box-pay').classList.toggle('hidden', sk !== 'standar');
       document.getElementById('emp-box-bagi').classList.toggle('hidden', sk !== 'bagi_hasil');
     }
     function onEmpRoleChange() {
@@ -7331,12 +7429,10 @@
       setEmpSkema(document.getElementById('emp-role').value === 'owner' ? 'none' : 'standar');
     }
     function resetEmployeeForm() {
-      ['emp-id', 'emp-nama', 'emp-login', 'emp-email', 'emp-pokok', 'emp-makan', 'emp-porsi', 'emp-t1max', 'emp-t1rate', 'emp-t2max', 'emp-t2rate', 'emp-t3rate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-      const s = appState.settings || {};
-      const defaults = { 'emp-t1max': s.tier1_max, 'emp-t1rate': s.tier1_rate, 'emp-t2max': s.tier2_max, 'emp-t2rate': s.tier2_rate, 'emp-t3rate': s.tier3_rate };
-      Object.entries(defaults).forEach(([id, v]) => { const el = document.getElementById(id); if (el && v != null) el.value = v; });
+      ['emp-id', 'emp-nama', 'emp-login', 'emp-email', 'emp-pokok', 'emp-makan'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       document.getElementById('emp-role').value = 'operasional';
       document.getElementById('emp-bagi').value = '';
+      document.getElementById('emp-bonus').checked = false;
       setEmpSkema('standar');
       document.getElementById('emp-aktif').checked = true;
       document.getElementById('emp-link').checked = false;
@@ -7344,22 +7440,20 @@
     }
     function editEmployee(id) {
       const e = (appState.employees || []).find(x => String(x.id) === String(id)); if (!e) return;
+      const c = empConfig(e, CURRENT_MONTH);
       document.getElementById('emp-id').value = e.id;
       document.getElementById('emp-nama').value = e.nama || '';
       document.getElementById('emp-login').value = e.login_id || '';
       document.getElementById('emp-email').value = (profilesCache.find(p => String(p.login_id || '').toLowerCase() === String(e.login_id || '').toLowerCase()) || {}).email || '';
       document.getElementById('emp-role').value = roleOfLogin(e.login_id) || 'operasional';
-      document.getElementById('emp-pokok').value = e.gaji_pokok ?? '';
-      document.getElementById('emp-makan').value = e.uang_makan ?? '';
-      document.getElementById('emp-porsi').value = e.porsi_cup ?? '';
-      ['t1max:tier1_max', 't1rate:tier1_rate', 't2max:tier2_max', 't2rate:tier2_rate', 't3rate:tier3_rate'].forEach(pair => {
-        const [k, f] = pair.split(':'); document.getElementById('emp-' + k).value = e[f] ?? '';
-      });
+      document.getElementById('emp-pokok').value = c.gaji_pokok || '';
+      document.getElementById('emp-makan').value = c.uang_makan || '';
+      document.getElementById('emp-bonus').checked = c.bonus_cup;
       document.getElementById('emp-aktif').checked = e.aktif !== false;
       document.getElementById('emp-link').checked = false;
       document.getElementById('emp-bagi').value = e.bagi_hasil_pct ?? '';
       setEmpSkema(empSkema(e));
-      document.getElementById('emp-form-title').textContent = 'Ubah Karyawan';
+      document.getElementById('emp-form-title').textContent = 'Ubah Karyawan (koreksi data)';
       document.getElementById('emp-nama').focus();
     }
     async function saveEmployeeForm(ev) {
@@ -7385,20 +7479,76 @@
         } catch (err) { showToast('Gagal menghubungkan akun: ' + (err.message || err), 'error'); return; }
       }
       if (!Array.isArray(appState.employees)) appState.employees = [];
+      const old = appState.employees.find(e => String(e.id) === String(idVal));
+      const skema = document.getElementById('emp-skema').value;
       const rec = {
-        id: idVal ? Number(idVal) : Date.now(), nama, login_id: login,
-        gaji_pokok: num('emp-pokok') ?? 0, uang_makan: num('emp-makan') ?? 0, porsi_cup: num('emp-porsi') ?? 0,
-        tier1_max: num('emp-t1max'), tier1_rate: num('emp-t1rate'), tier2_max: num('emp-t2max'), tier2_rate: num('emp-t2rate'), tier3_rate: num('emp-t3rate'),
-        skema: document.getElementById('emp-skema').value,
+        ...(old || {}),
+        id: idVal ? Number(idVal) : Date.now(), nama, login_id: login, skema,
+        gaji_pokok: skema === 'standar' ? (num('emp-pokok') ?? 0) : 0,
+        uang_makan: skema === 'standar' ? (num('emp-makan') ?? 0) : 0,
+        bonus_cup: skema === 'standar' && document.getElementById('emp-bonus').checked,
         bagi_hasil_pct: num('emp-bagi') ?? 0,
         aktif: document.getElementById('emp-aktif').checked
       };
+      delete rec.porsi_cup; delete rec.tier1_max; delete rec.tier1_rate; delete rec.tier2_max; delete rec.tier2_rate; delete rec.tier3_rate;
+      // Edit = koreksi nilai yang berlaku saat ini. Bila ada riwayat gaji, ubah entri yang sedang berlaku saja.
+      if (old && Array.isArray(old.pay_history) && old.pay_history.length) {
+        const eff = pickEffective(rec.pay_history, CURRENT_MONTH);
+        if (eff) { eff.gaji_pokok = rec.gaji_pokok; eff.uang_makan = rec.uang_makan; eff.bonus_cup = rec.bonus_cup; eff.skema = skema; }
+        syncBonusHistory(rec);
+      }
       const i = appState.employees.findIndex(e => String(e.id) === String(rec.id));
       if (i >= 0) appState.employees[i] = rec; else appState.employees.push(rec);
       saveLocalState(); refreshAllViews(); resetEmployeeForm();
       showToast('Data karyawan disimpan.');
     }
-    function toggleEmployeeActive(id) {
+
+    // ---------- Update gaji (berlaku mulai bulan tertentu, bulan sebelumnya tidak berubah) ----------
+    function renderEmpUpdateHistory(emp) {
+      const el = document.getElementById('eu-history'); if (!el) return;
+      let h = (emp.pay_history || []).slice().sort((a, b) => a.berlaku.localeCompare(b.berlaku));
+      if (!h.length) { const c = empConfig(emp, '0000-00'); h = [{ berlaku: '0000-00', gaji_pokok: c.gaji_pokok, uang_makan: c.uang_makan, bonus_cup: c.bonus_cup }]; }
+      el.innerHTML = h.map(x => `<div class="flex justify-between gap-2 border-b border-coffee-100 py-1"><span class="font-bold">${x.berlaku === '0000-00' ? 'Awal' : 'Mulai ' + x.berlaku}</span><span>${formatRp(x.gaji_pokok)} · makan ${formatRp(x.uang_makan)}/hr · ${x.bonus_cup ? 'dapat bonus cup' : 'tanpa bonus cup'}</span></div>`).join('');
+    }
+    function openEmpUpdate(id) {
+      const e = (appState.employees || []).find(x => String(x.id) === String(id)); if (!e) return;
+      const c = empConfig(e, CURRENT_MONTH);
+      document.getElementById('eu-id').value = e.id;
+      document.getElementById('eu-name').textContent = e.nama;
+      document.getElementById('eu-month').value = CURRENT_MONTH;
+      document.getElementById('eu-pokok').value = c.gaji_pokok;
+      document.getElementById('eu-makan').value = c.uang_makan;
+      document.getElementById('eu-bonus').checked = c.bonus_cup;
+      renderEmpUpdateHistory(e);
+      document.getElementById('modal-emp-update').classList.remove('hidden');
+    }
+    function closeEmpUpdate() { document.getElementById('modal-emp-update').classList.add('hidden'); }
+    function saveEmpUpdate(ev) {
+      ev.preventDefault();
+      const e = (appState.employees || []).find(x => String(x.id) === document.getElementById('eu-id').value); if (!e) return;
+      const berlaku = document.getElementById('eu-month').value;
+      if (!/^\d{4}-\d{2}$/.test(berlaku)) { showToast('Pilih bulan mulai berlaku.', 'error'); return; }
+      const entry = {
+        berlaku, skema: 'standar',
+        gaji_pokok: Number(document.getElementById('eu-pokok').value) || 0,
+        uang_makan: Number(document.getElementById('eu-makan').value) || 0,
+        bonus_cup: document.getElementById('eu-bonus').checked
+      };
+      if (!Array.isArray(e.pay_history) || !e.pay_history.length) {
+        const c = empConfig(e, '0000-00');
+        e.pay_history = [{ berlaku: '0000-00', skema: 'standar', gaji_pokok: c.gaji_pokok, uang_makan: c.uang_makan, bonus_cup: c.bonus_cup }];
+      }
+      const idx = e.pay_history.findIndex(h => h.berlaku === berlaku);
+      if (idx >= 0) e.pay_history[idx] = entry; else e.pay_history.push(entry);
+      e.pay_history.sort((a, b) => a.berlaku.localeCompare(b.berlaku));
+      e.skema = 'standar';
+      const cur = empConfig(e, CURRENT_MONTH);
+      e.gaji_pokok = cur.gaji_pokok; e.uang_makan = cur.uang_makan; e.bonus_cup = cur.bonus_cup;
+      syncBonusHistory(e);
+      saveLocalState(); refreshAllViews(); closeEmpUpdate();
+      showToast(`Gaji ${e.nama} yang baru berlaku mulai ${berlaku}. Bulan sebelumnya tidak berubah.`);
+    }
+        function toggleEmployeeActive(id) {
       const e = (appState.employees || []).find(x => String(x.id) === String(id)); if (!e) return;
       e.aktif = e.aktif === false; saveLocalState(); refreshAllViews();
     }
@@ -7462,21 +7612,24 @@
         cupInput.value = actualCup;
         range.max = Math.max(1000, Math.ceil(actualCup * 2 / 100) * 100);
         range.value = actualCup;
+        const all = document.getElementById('calc-hadir-all'); if (all) all.value = '';
       }
       document.getElementById('calc-cup-actual').textContent = `(aktual bulan ini: ${fmtNum(actualCup)} cup)`;
       const emps = payrollEmployees();
-      if (!emps.length) { body.innerHTML = '<tr><td colspan="9" class="py-4 text-center text-coffee-500">Tambahkan karyawan terlebih dahulu.</td></tr>'; document.getElementById('calc-foot').innerHTML = ''; document.getElementById('calc-summary').innerHTML = ''; return; }
-      // pertahankan input yang sedang diedit bila hanya render ulang biasa
+      const emptyMsg = '<tr><td colspan="9" class="py-4 text-center text-coffee-500">Belum ada karyawan bergaji. Tambahkan di formulir Tim di atas.</td></tr>';
+      if (!emps.length) { body.innerHTML = emptyMsg; document.getElementById('calc-foot').innerHTML = ''; document.getElementById('calc-summary').innerHTML = ''; document.getElementById('calc-bonus-info').textContent = ''; return; }
+      // pertahankan isian yang sedang diedit bila hanya render ulang biasa
       const keep = {};
-      if (!reset && !monthChanged) body.querySelectorAll('tr[data-emp]').forEach(tr => { keep[tr.dataset.emp] = { h: tr.querySelector('.calc-hadir').value, p: tr.querySelector('.calc-porsi').value }; });
+      if (!reset && !monthChanged) body.querySelectorAll('tr[data-emp]').forEach(tr => { keep[tr.dataset.emp] = { h: tr.querySelector('.calc-hadir').value, b: tr.querySelector('.calc-bonus').checked }; });
       body.innerHTML = emps.map(e => {
+        const cfg = empConfig(e, month), std = empSkema(e) === 'standar';
         const hadir = keep[e.id]?.h ?? employeeHadirCount(e, d => d.startsWith(month));
-        const porsi = keep[e.id]?.p ?? Number(e.porsi_cup || 0);
-        return `<tr data-emp="${e.id}"><td class="py-2 px-2 font-bold text-coffee-900">${escHtml(e.nama)}</td>
+        const bon = keep[e.id]?.b ?? cfg.bonus_cup;
+        return `<tr data-emp="${e.id}"><td class="py-2 px-2 font-bold text-coffee-900 whitespace-nowrap">${escHtml(e.nama)}</td>
           <td class="py-2 px-2"><input type="number" min="0" max="31" value="${hadir}" oninput="recalcPayrollCalc()" class="calc-hadir w-16 px-2 py-1 rounded-lg border border-coffee-200 bg-coffee-50 min-h-0" /></td>
-          <td class="py-2 px-2"><input type="number" min="0" max="100" value="${porsi}" oninput="recalcPayrollCalc()" class="calc-porsi w-16 px-2 py-1 rounded-lg border border-coffee-200 bg-coffee-50 min-h-0" /></td>
-          <td class="py-2 px-2 text-right c-pokok"></td><td class="py-2 px-2 text-right c-makan"></td><td class="py-2 px-2 text-right c-bonus"></td>
-          <td class="py-2 px-2 text-right font-extrabold c-total"></td><td class="py-2 px-2 text-right c-paid"></td><td class="py-2 px-2 text-right font-bold c-sisa"></td></tr>`;
+          <td class="py-2 px-2 text-center"><input type="checkbox" class="calc-bonus w-4 h-4" ${bon ? 'checked' : ''} ${std ? '' : 'disabled'} onchange="recalcPayrollCalc()" /></td>
+          <td class="py-2 px-2 text-right c-pokok whitespace-nowrap"></td><td class="py-2 px-2 text-right c-makan whitespace-nowrap"></td><td class="py-2 px-2 text-right c-bonus whitespace-nowrap"></td>
+          <td class="py-2 px-2 text-right font-extrabold c-total whitespace-nowrap"></td><td class="py-2 px-2 text-right c-paid whitespace-nowrap"></td><td class="py-2 px-2 text-right font-bold c-sisa whitespace-nowrap"></td></tr>`;
       }).join('');
       recalcPayrollCalc();
     }
@@ -7485,43 +7638,54 @@
       if (src === 'range') cupInput.value = range.value; else { range.value = cupInput.value; if (Number(cupInput.value) > Number(range.max)) range.max = cupInput.value; }
       recalcPayrollCalc();
     }
+    function applyCalcHadirAll() {
+      const v = document.getElementById('calc-hadir-all').value;
+      if (v === '') return;
+      document.querySelectorAll('#calc-body .calc-hadir').forEach(i => { i.value = v; });
+      recalcPayrollCalc();
+    }
     function recalcPayrollCalc() {
       const month = document.getElementById('calc-month').value || activeMonth;
       const totalCup = Number(document.getElementById('calc-cup-input').value || 0);
       document.getElementById('calc-cup-label').textContent = fmtNum(totalCup);
-      let sum = { pokok: 0, makan: 0, bonus: 0, total: 0, paid: 0, porsi: 0 };
+      const hadirMap = {}, bonusMap = {};
       document.querySelectorAll('#calc-body tr[data-emp]').forEach(tr => {
-        const e = (appState.employees || []).find(x => String(x.id) === tr.dataset.emp); if (!e) return;
-        const hadir = Number(tr.querySelector('.calc-hadir').value || 0), porsi = Number(tr.querySelector('.calc-porsi').value || 0);
-        const pay = employeePay({ ...e, porsi_cup: porsi }, { hadir, totalCup });
-        const paid = employeePaidAmount(e, month);
-        tr.querySelector('.c-pokok').textContent = formatRp(pay.pokok);
-        tr.querySelector('.c-makan').textContent = formatRp(pay.makan);
-        tr.querySelector('.c-bonus').innerHTML = `${formatRp(pay.bonus)}<br><span class="text-[10px] text-coffee-500">Tier ${pay.tier} · ${formatRp(pay.rate)}/cup</span>`;
-        tr.querySelector('.c-total').textContent = formatRp(pay.total);
-        tr.querySelector('.c-paid').textContent = formatRp(paid);
-        const sisa = pay.total - paid;
-        const sEl = tr.querySelector('.c-sisa'); sEl.textContent = formatRp(Math.max(0, sisa)); sEl.className = 'py-2 px-2 text-right font-bold c-sisa ' + (sisa > 0.5 ? 'text-amber-800' : 'text-emerald-700');
-        sum.pokok += pay.pokok; sum.makan += pay.makan; sum.bonus += pay.bonus; sum.total += pay.total; sum.paid += paid; sum.porsi += porsi;
+        hadirMap[tr.dataset.emp] = Number(tr.querySelector('.calc-hadir').value || 0);
+        const cb = tr.querySelector('.calc-bonus'); if (!cb.disabled) bonusMap[tr.dataset.emp] = cb.checked;
       });
+      const r = computePayroll(month, { totalCup, hadirMap, bonusMap });
+      r.rows.forEach(row => {
+        const tr = document.querySelector(`#calc-body tr[data-emp="${row.emp.id}"]`); if (!tr) return;
+        tr.querySelector('.c-pokok').textContent = formatRp(row.pokok);
+        tr.querySelector('.c-makan').textContent = formatRp(row.makan);
+        tr.querySelector('.c-bonus').textContent = row.isRecipient ? formatRp(row.bonus) : '—';
+        tr.querySelector('.c-total').textContent = formatRp(row.total);
+        tr.querySelector('.c-paid').textContent = formatRp(row.paid);
+        const sEl = tr.querySelector('.c-sisa'); sEl.textContent = formatRp(Math.max(0, row.sisa));
+        sEl.className = 'py-2 px-2 text-right font-bold whitespace-nowrap c-sisa ' + (row.sisa > 0.5 ? 'text-amber-800' : 'text-emerald-700');
+      });
+      document.getElementById('calc-bonus-info').innerHTML = r.recipients
+        ? `Bonus: <b>${fmtNum(totalCup)} cup × ${formatRp(r.rate)}</b> (Tier ${r.tier}, tarif dasar) = <b>${formatRp(r.pool)}</b> ÷ <b>${r.recipients} penerima</b> = <b>${formatRp(r.share)}</b> per orang.`
+        : `Belum ada karyawan yang dicentang "bonus cup", jadi bonus <b>${formatRp(0)}</b>.`;
+      const paidTot = r.paid;
       document.getElementById('calc-foot').innerHTML = `<tr class="border-t-2 border-coffee-300 font-extrabold bg-coffee-50"><td class="py-2 px-2" colspan="3">Total seluruh tim</td>
-        <td class="py-2 px-2 text-right">${formatRp(sum.pokok)}</td><td class="py-2 px-2 text-right">${formatRp(sum.makan)}</td><td class="py-2 px-2 text-right">${formatRp(sum.bonus)}</td>
-        <td class="py-2 px-2 text-right">${formatRp(sum.total)}</td><td class="py-2 px-2 text-right">${formatRp(sum.paid)}</td><td class="py-2 px-2 text-right">${formatRp(Math.max(0, sum.total - sum.paid))}</td></tr>`;
+        <td class="py-2 px-2 text-right whitespace-nowrap">${formatRp(r.pokok)}</td><td class="py-2 px-2 text-right whitespace-nowrap">${formatRp(r.makan)}</td><td class="py-2 px-2 text-right whitespace-nowrap">${formatRp(r.bonus)}</td>
+        <td class="py-2 px-2 text-right whitespace-nowrap">${formatRp(r.total)}</td><td class="py-2 px-2 text-right whitespace-nowrap">${formatRp(paidTot)}</td><td class="py-2 px-2 text-right whitespace-nowrap">${formatRp(Math.max(0, r.total - paidTot))}</td></tr>`;
       const omzetActual = monthOmzet(month), cupActual = monthCups(month);
       const avgPrice = cupActual > 0 ? omzetActual / cupActual : 0;
       const estOmzet = avgPrice * totalCup;
-      const porsiWarn = Math.round(sum.porsi) !== 100 ? `<span class="text-amber-800 font-bold">Total porsi cup ${sum.porsi}% (ideal 100%)</span>` : `<span class="text-emerald-700 font-bold">Total porsi cup 100%</span>`;
       document.getElementById('calc-summary').innerHTML = `
-        <div class="bg-coffee-900 text-white rounded-xl p-3"><p class="text-[11px] text-gold-400 font-semibold">Total biaya gaji skenario ini</p><p class="font-display font-extrabold text-lg">${formatRp(sum.total)}</p></div>
-        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3"><p class="text-[11px] text-sky-900 font-semibold">Perkiraan omzet (rata-rata harga ${formatRp(avgPrice)}/cup)</p><p class="font-display font-extrabold text-lg text-sky-900">${avgPrice ? formatRp(estOmzet) : 'belum ada data harga'}</p>
-          <p class="text-[11px] text-sky-800">${estOmzet > 0 ? `Gaji = ${(sum.total / estOmzet * 100).toFixed(1)}% dari omzet` : ''}</p></div>
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3"><p class="text-[11px] text-amber-900 font-semibold">Pembagian bonus</p><p class="text-xs">${porsiWarn}</p><p class="text-[11px] text-amber-800">Bonus total ${formatRp(sum.bonus)}</p></div>`;
+        <div class="bg-coffee-900 text-white rounded-xl p-3"><p class="text-[11px] text-gold-400 font-semibold">Total biaya gaji skenario ini</p><p class="font-display font-extrabold text-lg">${formatRp(r.total)}</p></div>
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3"><p class="text-[11px] text-sky-900 font-semibold">Perkiraan omzet (rata-rata ${formatRp(avgPrice)}/cup)</p><p class="font-display font-extrabold text-lg text-sky-900">${avgPrice ? formatRp(estOmzet) : 'belum ada data harga'}</p>
+          <p class="text-[11px] text-sky-800">${estOmzet > 0 ? `Gaji = ${(r.total / estOmzet * 100).toFixed(1)}% dari omzet` : ''}</p></div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3"><p class="text-[11px] text-amber-900 font-semibold">Bonus per cup</p><p class="font-display font-extrabold text-lg text-amber-900">${formatRp(r.bonus)}</p>
+          <p class="text-[11px] text-amber-800">${r.recipients} penerima · ${formatRp(r.share)}/orang</p></div>`;
       const shareBox = document.getElementById('calc-share');
       const shares = profitShareEmployees();
       if (shareBox) {
         const fixed = getActiveFixedCostsTotal();
         const avg = allTimeAverages();
-        const labaSkenario = avg.price * totalCup - avg.hpp * totalCup - sum.total - fixed;
+        const labaSkenario = avg.price * totalCup - avg.hpp * totalCup - r.total - fixed;
         shareBox.classList.toggle('hidden', !shares.length);
         shareBox.innerHTML = shares.length ? `<p class="font-bold text-emerald-950 mb-1">Bagi hasil laba skenario ini (laba perkiraan ${formatRp(labaSkenario)} = omzet − HPP − gaji − biaya tetap)</p>` +
           shares.map(e => `<div class="flex justify-between"><span>${escHtml(e.nama)} · ${Number(e.bagi_hasil_pct)}%</span><strong>${formatRp(Math.max(0, labaSkenario) * Number(e.bagi_hasil_pct) / 100)}</strong></div>`).join('') +
@@ -7533,14 +7697,16 @@
     function renderMySlip() {
       const box = document.getElementById('my-slip-body'); if (!box || isOwner()) return;
       const me = myEmployee();
-      if (!me || me.gaji_pokok == null) { box.innerHTML = '<p class="text-coffee-600">Pengaturan gaji Anda belum diisi oleh Owner.</p>'; return; }
-      const month = activeMonth, totalCup = monthCups(month);
-      const pay = employeePay(me, { hadir: employeeHadirCount(me, d => d.startsWith(month)), totalCup });
+      if (!me) { box.innerHTML = '<p class="text-coffee-600">Akun Anda belum dihubungkan ke data karyawan.</p>'; return; }
+      const month = activeMonth;
+      const row = computePayroll(month).rows.find(r => String(r.emp.id) === String(me.id));
+      if (!row) { box.innerHTML = '<p class="text-coffee-600">Pengaturan gaji Anda belum diisi oleh Owner.</p>'; return; }
+      const pr = computePayroll(month);
       box.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div class="bg-coffee-50 rounded-xl p-2.5"><p class="text-[11px] text-coffee-600">Gaji pokok</p><p class="font-extrabold">${formatRp(pay.pokok)}</p></div>
-        <div class="bg-coffee-50 rounded-xl p-2.5"><p class="text-[11px] text-coffee-600">Uang makan (${pay.hadir} hari)</p><p class="font-extrabold">${formatRp(pay.makan)}</p></div>
-        <div class="bg-coffee-50 rounded-xl p-2.5"><p class="text-[11px] text-coffee-600">Bonus (${fmtNum(totalCup)} cup × ${pay.porsi}% · Tier ${pay.tier})</p><p class="font-extrabold">${formatRp(pay.bonus)}</p></div>
-        <div class="bg-coffee-900 text-white rounded-xl p-2.5"><p class="text-[11px] text-gold-400">Total hak bulan ini</p><p class="font-extrabold">${formatRp(pay.total)}</p></div></div>
+        <div class="bg-coffee-50 rounded-xl p-2.5"><p class="text-[11px] text-coffee-600">Gaji pokok</p><p class="font-extrabold">${formatRp(row.pokok)}</p></div>
+        <div class="bg-coffee-50 rounded-xl p-2.5"><p class="text-[11px] text-coffee-600">Uang makan (${row.hadir} hari)</p><p class="font-extrabold">${formatRp(row.makan)}</p></div>
+        <div class="bg-coffee-50 rounded-xl p-2.5"><p class="text-[11px] text-coffee-600">Bonus ${row.isRecipient ? `(${fmtNum(pr.totalCup)} cup × ${formatRp(pr.rate)} ÷ ${pr.recipients} orang)` : '(tidak dapat bonus cup)'}</p><p class="font-extrabold">${formatRp(row.bonus)}</p></div>
+        <div class="bg-coffee-900 text-white rounded-xl p-2.5"><p class="text-[11px] text-gold-400">Total hak bulan ini</p><p class="font-extrabold">${formatRp(row.total)}</p></div></div>
         <p class="text-[11px] text-coffee-500 mt-2">Ini perkiraan berdasarkan absensi dan penjualan bulan berjalan. Pencairan dicatat oleh Owner.</p>`;
     }
 
