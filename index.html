@@ -1808,16 +1808,17 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-display font-bold text-base text-coffee-900">📈 Grafik Garis Tren Penjualan Harian (Rentang Terpilih)</h3>
-              <p class="text-xs text-coffee-600">Arahkan kursor / ketuk titik tanggal untuk melihat rincian Omzet, HPP &amp; Laba Kotor</p>
+              <p class="text-xs text-coffee-600">Arahkan kursor ke tanggal untuk melihat angkanya, klik tanggal untuk rincian penjualan hari itu</p>
             </div>
             <div class="flex items-center gap-3 text-[11px] font-bold">
-              <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-coffee-800 inline-block"></span> Omzet</span>
-              <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-600 inline-block"></span> Laba Kotor</span>
+              <span class="flex items-center gap-1"><span class="inline-block" style="width:16px;height:4px;border-radius:2px;background:#0284C7"></span> Omzet</span>
+              <span class="flex items-center gap-1"><span class="inline-block" style="width:16px;height:4px;border-radius:2px;background:#DC2626"></span> HPP</span>
+              <span class="flex items-center gap-1"><span class="inline-block" style="width:16px;height:4px;border-radius:2px;background:#059669"></span> Laba Kotor</span>
             </div>
           </div>
 
           <div id="daily-chart-tooltip" class="bg-coffee-50 border border-coffee-200 rounded-xl px-3 py-2 text-xs text-coffee-900 font-semibold">
-            Arahkan kursor / ketuk titik pada grafik garis untuk inspeksi detail harian.
+            Ringkasan bulan ini akan tampil di sini.
           </div>
 
           <div id="daily-trend-chart" class="w-full overflow-x-auto pb-1"></div>
@@ -2081,6 +2082,28 @@
   </div>
 
   <!-- Modal: Pembayaran Biaya Tetap -->
+  <div id="modal-day-detail" class="fixed inset-0 z-[60] hidden bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 overflow-y-auto" onclick="if(event.target===this)closeModal('modal-day-detail')">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-5 space-y-4 shadow-xl border border-coffee-200 my-auto">
+      <div class="flex items-center justify-between border-b border-coffee-100 pb-3">
+        <h3 id="dd-title" class="font-display font-extrabold text-lg text-coffee-900"></h3>
+        <button type="button" onclick="closeModal('modal-day-detail')" class="text-coffee-500 hover:text-coffee-900 font-bold text-xl min-h-0" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="dd-stats" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs"></div>
+      <div>
+        <h4 class="font-display font-bold text-sm text-coffee-900 mb-1.5">Per menu</h4>
+        <div class="overflow-x-auto rounded-xl border border-coffee-200"><table class="w-full text-left text-xs min-w-[460px]">
+          <thead><tr class="bg-coffee-100/80 text-coffee-800 border-b border-coffee-200"><th class="py-1.5 px-2.5 font-bold">Menu</th><th class="py-1.5 px-2 text-right font-bold">Cup</th><th class="py-1.5 px-2 text-right font-bold">Omzet</th><th class="py-1.5 px-2 text-right font-bold">HPP</th><th class="py-1.5 px-2 text-right font-bold">Laba kotor</th></tr></thead>
+          <tbody id="dd-menus" class="divide-y divide-coffee-100"></tbody></table></div>
+      </div>
+      <div>
+        <h4 class="font-display font-bold text-sm text-coffee-900 mb-1.5">Transaksi hari itu</h4>
+        <div class="overflow-x-auto rounded-xl border border-coffee-200"><table class="w-full text-left text-xs min-w-[520px]">
+          <thead><tr class="bg-coffee-100/80 text-coffee-800 border-b border-coffee-200"><th class="py-1.5 px-2.5 font-bold">ID Struk</th><th class="py-1.5 px-2 font-bold">Rincian</th><th class="py-1.5 px-2 font-bold">Metode</th><th class="py-1.5 px-2 text-right font-bold">Cup</th><th class="py-1.5 px-2 text-right font-bold">Omzet</th></tr></thead>
+          <tbody id="dd-trx" class="divide-y divide-coffee-100"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-emp-update" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
     <form onsubmit="saveEmpUpdate(event)" class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl border border-coffee-200 text-xs max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-coffee-100 pb-2">
@@ -2859,7 +2882,7 @@
     let supabaseClientKey = null;
     let activeMonth = CURRENT_MONTH;
     let dashboardDateFrom = `${CURRENT_MONTH}-01`;
-    let dashboardDateTo = TODAY_STR;
+    let dashboardDateTo = getMonthStartAndEnd(CURRENT_MONTH).lastDay;
     let premixProductionLines = null;
     let premixProductionSelectedCode = null;
     let cart = [];
@@ -3211,19 +3234,31 @@
     }
     function variantChips(g, ctx, cur) {
       if (g.variants.length < 2) return '';
-      const big = ctx === 'pos';
+      const pos = ctx === 'pos';
       const order = { Ice: 0, Hot: 1 };
       const suhus = [...new Set(g.variants.map(v => v.suhu || ''))].sort((a, b) => (a === '' ? 9 : order[a] ?? 5) - (b === '' ? 9 : order[b] ?? 5));
       const key = escHtml(g.key);
-      const sizeCls = big ? 'px-3 py-3 text-sm min-w-[4.2rem]' : 'px-3 py-2 text-xs min-w-[3.6rem]';
-      const headCls = big ? 'px-3 py-2.5 text-xs' : 'px-3 py-1.5 text-[11px]';
+      const sizeCls = pos ? 'px-3 py-3 text-sm min-w-[4.4rem]' : 'px-3 py-2 text-xs min-w-[3.6rem]';
+      const headCls = pos ? 'px-3 py-3 text-sm' : 'px-3 py-1.5 text-[11px]';
+      const inCart = kode => cart.filter(c => c.kode_menu === kode).reduce((t, c) => t + c.qty, 0);
+      const act = kode => pos ? `addToCart('${kode}')` : `pickVariant('${ctx}','${key}','${kode}')`;
+      const label = sh => sh === 'Ice' ? '🧊 Ice' : sh === 'Hot' ? '🔥 Hot' : sh === '' ? 'Biasa' : escHtml(sh);
       const cols = suhus.map(sh => {
         const vs = g.variants.filter(v => (v.suhu || '') === sh);
-        const on = (cur.suhu || '') === sh;
-        const color = sh === 'Ice' ? 'bg-sky-700 text-white border-sky-700' : sh === 'Hot' ? 'bg-orange-600 text-white border-orange-600' : 'bg-coffee-800 text-white border-coffee-800';
-        const head = suhus.length > 1 ? `<button type="button" onclick="event.stopPropagation();pickVariantFacet('${ctx}','${key}','suhu','${sh}')" class="${headCls} rounded-xl border font-extrabold text-center min-h-0 ${on ? color : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'}">${sh === 'Ice' ? '🧊 Ice' : sh === 'Hot' ? '🔥 Hot' : sh === '' ? 'Biasa' : escHtml(sh)}</button>` : '';
-        // Hanya tampilkan tombol ukuran bila suhu ini punya lebih dari satu ukuran.
-        const sizes = (vs.length < 2 && suhus.length > 1) ? '' : vs.map(v => `<button type="button" onclick="event.stopPropagation();pickVariant('${ctx}','${key}','${v.kode_menu}')" class="${sizeCls} rounded-xl border font-bold text-center min-h-0 ${v.kode_menu === cur.kode_menu ? 'bg-coffee-800 text-white border-coffee-800 shadow' : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'} ${v.aktif === false ? 'opacity-50' : ''}">${escHtml(v.ukuran || v.kode_menu)}</button>`).join('');
+        const multi = vs.length > 1;
+        const solid = sh === 'Ice' ? 'bg-sky-700 text-white border-sky-700' : sh === 'Hot' ? 'bg-orange-600 text-white border-orange-600' : 'bg-coffee-800 text-white border-coffee-800';
+        let head = '';
+        if (suhus.length > 1) {
+          if (pos && multi) head = `<div class="px-3 py-1 text-xs font-extrabold text-center ${sh === 'Ice' ? 'text-sky-700' : sh === 'Hot' ? 'text-orange-600' : 'text-coffee-700'}">${label(sh)}</div>`;
+          else if (pos) { const n = inCart(vs[0].kode_menu); head = `<button type="button" onclick="event.stopPropagation();${act(vs[0].kode_menu)}" class="${headCls} rounded-xl border font-extrabold text-center min-h-0 ${solid} active:scale-95">${label(sh)}${n ? ' ×' + n : ''}</button>`; }
+          else head = `<button type="button" onclick="event.stopPropagation();pickVariantFacet('${ctx}','${key}','suhu','${sh}')" class="${headCls} rounded-xl border font-extrabold text-center min-h-0 ${(cur.suhu || '') === sh ? solid : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'}">${label(sh)}</button>`;
+        }
+        const showSizes = multi || suhus.length === 1;
+        const sizes = !showSizes ? '' : vs.map(v => {
+          const n = pos ? inCart(v.kode_menu) : 0;
+          const on = pos ? n > 0 : v.kode_menu === cur.kode_menu;
+          return `<button type="button" onclick="event.stopPropagation();${act(v.kode_menu)}" class="${sizeCls} rounded-xl border font-bold text-center min-h-0 ${on ? (pos ? 'bg-gold-500 text-white border-gold-500' : 'bg-coffee-800 text-white border-coffee-800 shadow') : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'} ${pos ? 'active:scale-95' : ''} ${v.aktif === false ? 'opacity-50' : ''}">${escHtml(v.ukuran || v.kode_menu)}${n ? ' ×' + n : ''}</button>`;
+        }).join('');
         return `<div class="flex flex-col gap-1.5 items-stretch">${head}${sizes}</div>`;
       }).join('');
       return `<div class="flex gap-2 items-start shrink-0">${cols}</div>`;
@@ -3615,7 +3650,7 @@
 
       const { firstDay, lastDay } = getMonthStartAndEnd(val);
       dashboardDateFrom = firstDay;
-      dashboardDateTo = TODAY_STR < lastDay ? TODAY_STR : lastDay;
+      dashboardDateTo = lastDay;
       const dashFrom = document.getElementById('dashboard-date-from');
       const dashTo = document.getElementById('dashboard-date-to');
       if (dashFrom) dashFrom.value = dashboardDateFrom;
@@ -3664,19 +3699,19 @@
         const chips = variantChips(g, 'pos', m);
 
         return `
-          <div role="button" tabindex="0" onclick="addToCart('${m.kode_menu}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addToCart('${m.kode_menu}')}"
-            class="touch-btn cursor-pointer text-left bg-white hover:bg-coffee-50 active:scale-[0.99] rounded-2xl border ${qtyInCart > 0 ? 'border-gold-500 ring-2 ring-gold-400/30' : 'border-coffee-200'} p-4 shadow-sm transition flex flex-col justify-between gap-2.5">
+          <div ${chips ? '' : `role="button" tabindex="0" onclick="addToCart('${m.kode_menu}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addToCart('${m.kode_menu}')}"`}
+            class="touch-btn ${chips ? '' : 'cursor-pointer'} text-left bg-white hover:bg-coffee-50 active:scale-[0.99] rounded-2xl border ${qtyInCart > 0 ? 'border-gold-500 ring-2 ring-gold-400/30' : 'border-coffee-200'} p-4 shadow-sm transition flex flex-col justify-between gap-2.5">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0 flex-1">
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-800">${m.kode_menu} • ${escHtml(variantLabel(m))}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-800">${chips ? escHtml(g.variants.length + ' varian') : m.kode_menu + ' • ' + escHtml(variantLabel(m))}</span>
                 <h4 class="font-display font-bold text-sm text-coffee-900 mt-1.5">${escHtml(g.nama)}</h4>
-                ${qtyInCart > 0 ? `<span class="inline-block mt-1.5 px-2.5 py-1 rounded-full bg-gold-500 text-white font-extrabold text-xs">${qtyInCart}x di keranjang</span>` : ''}
+                ${qtyInCart > 0 && !chips ? `<span class="inline-block mt-1.5 px-2.5 py-1 rounded-full bg-gold-500 text-white font-extrabold text-xs">${qtyInCart}x di keranjang</span>` : ''}
               </div>
               ${chips}
             </div>
             <div class="flex items-baseline justify-between pt-2 border-t border-coffee-100 text-xs">
-              <span class="font-display font-extrabold text-base text-coffee-900">${formatRp(m.harga_jual)}</span>
-              <span class="text-[11px] font-semibold ${laba >= 0 ? 'text-emerald-700' : 'text-red-600'}">Laba: ${formatRp(laba)}</span>
+              ${chips ? (() => { const ps = g.variants.map(v => Number(v.harga_jual)); const lo = Math.min(...ps), hi = Math.max(...ps); return `<span class="font-display font-extrabold text-base text-coffee-900">${lo === hi ? formatRp(lo) : formatRp(lo) + ' – ' + formatRp(hi)}</span><span class="text-[10px] text-coffee-500">ketuk varian untuk memesan</span>`; })() : `<span class="font-display font-extrabold text-base text-coffee-900">${formatRp(m.harga_jual)}</span>
+              <span class="text-[11px] font-semibold ${laba >= 0 ? 'text-emerald-700' : 'text-red-600'}">Laba: ${formatRp(laba)}</span>`}
             </div>
           </div>
         `;
@@ -6367,7 +6402,7 @@
       }
 
       // Update Dashboard KPIs
-      const dashboardDays = getRangeDayCount(dashboardDateFrom, dashboardDateTo);
+      const dashboardDays = getRangeDayCount(dashboardDateFrom, (dashboardDateFrom <= TODAY_STR && dashboardDateTo > TODAY_STR) ? TODAY_STR : dashboardDateTo);
       document.getElementById('kpi-total-cup').textContent = `${totalCup} Cup`;
       document.getElementById('kpi-tier-badge').textContent = `Tier ${pay.bonusTier}: ${formatRp(pay.bonusRate)}/cup`;
       document.getElementById('kpi-omzet').textContent = formatRp(totalOmzet);
@@ -6482,58 +6517,84 @@
         container.innerHTML = '<p class="text-xs text-coffee-500 py-6 text-center">Pilih rentang tanggal yang valid.</p>';
         return;
       }
+      const tot = daySeries.reduce((t, p) => ({ cup: t.cup + p.cup, omzet: t.omzet + p.omzet, hpp: t.hpp + p.hpp, profit: t.profit + p.profit }), { cup: 0, omzet: 0, hpp: 0, profit: 0 });
+      const summaryHtml = `📅 <strong>Ringkasan ${dateFrom} s.d. ${dateTo}</strong> — Terjual: <strong>${fmtNum(tot.cup)} Cup</strong> • Omzet: <strong style="color:#0284C7">${formatRp(tot.omzet)}</strong> • HPP: <strong style="color:#DC2626">${formatRp(tot.hpp)}</strong> • Laba Kotor: <strong style="color:#059669">${formatRp(tot.profit)}</strong>`;
+      if (tooltipEl) tooltipEl.innerHTML = summaryHtml;
+
+      const C_OMZET = '#0284C7', C_HPP = '#DC2626', C_LABA = '#059669';
       const count = daySeries.length;
-      const maxY = Math.max(100000, ...daySeries.map(p => Math.max(p.omzet, p.profit)));
+      const maxY = Math.max(100000, ...daySeries.map(p => Math.max(p.omzet, p.hpp, p.profit)));
       const svgW = Math.max(640, count * 24 + 70);
-      const svgH = 225;
+      const svgH = 240;
       const padL = 56, padR = 20, padT = 18, padB = 34;
       const plotW = svgW - padL - padR;
       const plotH = svgH - padT - padB;
       const slotW = plotW / count;
       const xPos = (idx) => padL + (count <= 1 ? plotW / 2 : (idx / (count - 1)) * plotW);
       const yPos = (val) => padT + plotH - (Math.max(0, val) / maxY) * plotH;
-
-      const omzetPoints = daySeries.map((p, i) => `${xPos(i).toFixed(1)},${yPos(p.omzet).toFixed(1)}`).join(' ');
-      const profitPoints = daySeries.map((p, i) => `${xPos(i).toFixed(1)},${yPos(p.profit).toFixed(1)}`).join(' ');
-      const omzetArea = `${padL},${padT + plotH} ${omzetPoints} ${xPos(count - 1).toFixed(1)},${padT + plotH}`;
+      const pts = key => daySeries.map((p, i) => `${xPos(i).toFixed(1)},${yPos(p[key]).toFixed(1)}`).join(' ');
 
       let gridLines = '';
       for (let g = 0; g <= 4; g++) {
-        const ratio = g / 4;
-        const yVal = maxY * ratio;
-        const yCoor = padT + plotH - ratio * plotH;
-        gridLines += `<line x1="${padL}" y1="${yCoor.toFixed(1)}" x2="${svgW - padR}" y2="${yCoor.toFixed(1)}" stroke="#E6DDD3" stroke-dasharray="3 3" stroke-width="1" /><text x="${padL - 7}" y="${(yCoor + 3).toFixed(1)}" text-anchor="end" fill="#5C3A2E" font-size="9" font-weight="600">${Math.round(yVal / 1000)}k</text>`;
+        const ratio = g / 4, yVal = maxY * ratio, yCoor = padT + plotH - ratio * plotH;
+        const lab = yVal >= 1000000 ? (yVal / 1000000).toFixed(1).replace('.0', '') + 'jt' : Math.round(yVal / 1000) + 'k';
+        gridLines += `<line x1="${padL}" y1="${yCoor.toFixed(1)}" x2="${svgW - padR}" y2="${yCoor.toFixed(1)}" stroke="#E6DDD3" stroke-dasharray="3 3" stroke-width="1" /><text x="${padL - 7}" y="${(yCoor + 3).toFixed(1)}" text-anchor="end" fill="#8C5E3C" font-size="9" font-weight="600">${lab}</text>`;
       }
 
-      let xLabels = '';
-      let dotsAndTargets = '';
+      let xLabels = '', dots = '', hits = '';
       const labelStep = Math.max(1, Math.ceil(count / 16));
       daySeries.forEach((p, i) => {
         const cx = xPos(i);
-        const cyOmzet = yPos(p.omzet);
-        const cyProfit = yPos(p.profit);
         if (i === 0 || i === count - 1 || i % labelStep === 0) {
-          const label = `${p.day}/${p.dayStr.slice(5, 7)}`;
-          xLabels += `<text x="${cx.toFixed(1)}" y="${svgH - 10}" text-anchor="middle" fill="#5C3A2E" font-size="9" font-weight="700">${label}</text>`;
+          xLabels += `<text x="${cx.toFixed(1)}" y="${svgH - 10}" text-anchor="middle" fill="#5C3A2E" font-size="9" font-weight="700">${p.day}/${p.dayStr.slice(5, 7)}</text>`;
         }
-        dotsAndTargets += `<circle cx="${cx.toFixed(1)}" cy="${cyOmzet.toFixed(1)}" r="${p.omzet > 0 ? 3.5 : 2}" fill="#3D251E" /><circle cx="${cx.toFixed(1)}" cy="${cyProfit.toFixed(1)}" r="${p.profit > 0 ? 3 : 1.8}" fill="#059669" /><rect x="${(cx - slotW / 2).toFixed(1)}" y="${padT}" width="${Math.max(8, slotW).toFixed(1)}" height="${plotH}" fill="transparent" class="cursor-pointer chart-day-hit" data-day="${p.dayStr}" data-cup="${p.cup}" data-omzet="${Math.round(p.omzet)}" data-hpp="${Math.round(p.hpp)}" data-profit="${Math.round(p.profit)}" />`;
+        if (p.cup > 0) dots += `<circle cx="${cx.toFixed(1)}" cy="${yPos(p.omzet).toFixed(1)}" r="3" fill="${C_OMZET}" /><circle cx="${cx.toFixed(1)}" cy="${yPos(p.hpp).toFixed(1)}" r="3" fill="${C_HPP}" /><circle cx="${cx.toFixed(1)}" cy="${yPos(p.profit).toFixed(1)}" r="3" fill="${C_LABA}" />`;
+        hits += `<rect x="${(cx - slotW / 2).toFixed(1)}" y="${padT}" width="${Math.max(8, slotW).toFixed(1)}" height="${plotH}" fill="transparent" class="cursor-pointer chart-day-hit" data-day="${p.dayStr}" data-cup="${p.cup}" data-omzet="${Math.round(p.omzet)}" data-hpp="${Math.round(p.hpp)}" data-profit="${Math.round(p.profit)}" />`;
       });
 
-      container.innerHTML = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full min-w-[620px] h-auto select-none">${gridLines}<polygon points="${omzetArea}" fill="rgba(184, 122, 61, 0.14)" /><polyline fill="none" stroke="#3D251E" stroke-width="2.5" stroke-linejoin="round" points="${omzetPoints}" /><polyline fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="4 2" stroke-linejoin="round" points="${profitPoints}" />${xLabels}${dotsAndTargets}</svg>`;
+      container.innerHTML = `<svg viewBox="0 0 ${svgW} ${svgH}" class="w-full min-w-[620px] h-auto select-none">${gridLines}
+        <polyline fill="none" stroke="${C_OMZET}" stroke-width="2.5" stroke-linejoin="round" points="${pts('omzet')}" />
+        <polyline fill="none" stroke="${C_HPP}" stroke-width="2.5" stroke-linejoin="round" points="${pts('hpp')}" />
+        <polyline fill="none" stroke="${C_LABA}" stroke-width="2.5" stroke-linejoin="round" points="${pts('profit')}" />
+        ${xLabels}${dots}<line id="chart-hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#8C5E3C" stroke-width="1" stroke-dasharray="3 3" visibility="hidden" />${hits}</svg>`;
 
-      container.querySelectorAll('.chart-day-hit').forEach(el => {
-        const inspect = () => {
+      const hoverLine = container.querySelector('#chart-hover-line');
+      container.querySelectorAll('.chart-day-hit').forEach((el, idx) => {
+        el.addEventListener('mouseenter', () => {
           const d = el.getAttribute('data-day');
-          const c = Number(el.getAttribute('data-cup'));
-          const o = Number(el.getAttribute('data-omzet'));
-          const h = Number(el.getAttribute('data-hpp'));
-          const pr = Number(el.getAttribute('data-profit'));
-          if (tooltipEl) tooltipEl.innerHTML = `📅 <strong>${d}</strong> — Terjual: <strong>${c} Cup</strong> • Omzet: <strong class="text-coffee-900">${formatRp(o)}</strong> • HPP: <strong>${formatRp(h)}</strong> • Laba Kotor: <strong class="text-emerald-700">${formatRp(pr)}</strong>`;
-        };
-        el.addEventListener('mouseenter', inspect);
-        el.addEventListener('click', inspect);
-        el.addEventListener('touchstart', inspect, { passive: true });
+          if (hoverLine) { hoverLine.setAttribute('x1', xPos(idx).toFixed(1)); hoverLine.setAttribute('x2', xPos(idx).toFixed(1)); hoverLine.setAttribute('visibility', 'visible'); }
+          if (tooltipEl) tooltipEl.innerHTML = `📅 <strong>${d}</strong> — Terjual: <strong>${el.getAttribute('data-cup')} Cup</strong> • Omzet: <strong style="color:${C_OMZET}">${formatRp(Number(el.getAttribute('data-omzet')))}</strong> • HPP: <strong style="color:${C_HPP}">${formatRp(Number(el.getAttribute('data-hpp')))}</strong> • Laba Kotor: <strong style="color:${C_LABA}">${formatRp(Number(el.getAttribute('data-profit')))}</strong> <span class="text-coffee-500 font-normal">(klik untuk detail)</span>`;
+        });
+        el.addEventListener('click', () => openDayDetail(el.getAttribute('data-day')));
       });
+      container.onmouseleave = () => { if (hoverLine) hoverLine.setAttribute('visibility', 'hidden'); if (tooltipEl) tooltipEl.innerHTML = summaryHtml; };
+    }
+
+    // Popup rincian penjualan satu hari (dibuka dari klik tanggal pada grafik tren).
+    function openDayDetail(dayStr) {
+      const sales = (appState.sales || []).filter(s => s.tanggal === dayStr);
+      let cup = 0, omzet = 0, hpp = 0;
+      const byMenu = {};
+      sales.forEach(sl => (sl.details || []).forEach(d => {
+        const q = Number(d.qty_terjual || 0), o = q * Number(d.harga_satuan || 0), h = q * Number(d.hpp_satuan || 0);
+        cup += q; omzet += o; hpp += h;
+        const m = byMenu[d.nama_menu] || (byMenu[d.nama_menu] = { cup: 0, omzet: 0, hpp: 0 });
+        m.cup += q; m.omzet += o; m.hpp += h;
+      }));
+      const card = (t, v, c = '') => `<div class="bg-coffee-50 rounded-xl p-2.5 border border-coffee-100"><p class="text-[10px] text-coffee-600">${t}</p><p class="font-extrabold ${c}">${v}</p></div>`;
+      const tunai = sales.filter(s => s.metode_bayar !== 'QRIS').reduce((t, s) => t + (s.details || []).reduce((a, d) => a + Number(d.qty_terjual) * Number(d.harga_satuan), 0), 0);
+      document.getElementById('dd-title').textContent = `Penjualan ${dayStr}`;
+      document.getElementById('dd-stats').innerHTML = card('Cup terjual', fmtNum(cup)) + card('Omzet', formatRp(omzet), 'text-sky-700') + card('HPP', formatRp(hpp), 'text-red-600') +
+        card('Laba kotor', formatRp(omzet - hpp), omzet - hpp >= 0 ? 'text-emerald-700' : 'text-red-700') + card('Tunai / QRIS', `${formatRp(tunai)} / ${formatRp(omzet - tunai)}`);
+      const menus = Object.entries(byMenu).sort((a, b) => b[1].cup - a[1].cup);
+      document.getElementById('dd-menus').innerHTML = menus.length ? menus.map(([n, m]) => `<tr><td class="py-1.5 px-2.5 font-semibold text-coffee-900">${escHtml(n)}</td><td class="py-1.5 px-2 text-right font-bold">${fmtNum(m.cup)}</td><td class="py-1.5 px-2 text-right">${formatRp(m.omzet)}</td><td class="py-1.5 px-2 text-right">${formatRp(m.hpp)}</td><td class="py-1.5 px-2 text-right font-bold text-emerald-700">${formatRp(m.omzet - m.hpp)}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="py-4 text-center text-coffee-500">Tidak ada penjualan pada tanggal ini.</td></tr>';
+      document.getElementById('dd-trx').innerHTML = sales.length ? sales.map(sl => {
+        const o = (sl.details || []).reduce((a, d) => a + Number(d.qty_terjual) * Number(d.harga_satuan), 0);
+        const c = (sl.details || []).reduce((a, d) => a + Number(d.qty_terjual), 0);
+        return `<tr><td class="py-1.5 px-2.5 font-bold whitespace-nowrap">${escHtml(sl.id_transaksi)}</td><td class="py-1.5 px-2">${(sl.details || []).map(d => `${escHtml(d.nama_menu)} (${d.qty_terjual}x)`).join(', ')}</td><td class="py-1.5 px-2"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${sl.metode_bayar === 'QRIS' ? 'bg-sky-100 text-sky-900' : 'bg-emerald-100 text-emerald-900'}">${escHtml(sl.metode_bayar || 'Tunai')}</span></td><td class="py-1.5 px-2 text-right">${c}</td><td class="py-1.5 px-2 text-right font-bold">${formatRp(o)}</td></tr>`;
+      }).join('') : '<tr><td colspan="5" class="py-4 text-center text-coffee-500">Belum ada transaksi.</td></tr>';
+      document.getElementById('modal-day-detail').classList.remove('hidden');
     }
 
     function renderPaymentDonutAndInsights(salesMonth, salesTunai, salesQris, totalCup, totalOmzet) {
@@ -7251,7 +7312,7 @@
 
       const { firstDay, lastDay } = getMonthStartAndEnd(activeMonth);
       dashboardDateFrom = firstDay;
-      dashboardDateTo = TODAY_STR < lastDay ? TODAY_STR : lastDay;
+      dashboardDateTo = lastDay;
       document.getElementById('dashboard-date-from').value = dashboardDateFrom;
       document.getElementById('dashboard-date-to').value = dashboardDateTo;
       updateDashboardRangeLabel();
