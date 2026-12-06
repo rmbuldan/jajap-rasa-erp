@@ -3222,7 +3222,8 @@
         const on = (cur.suhu || '') === sh;
         const color = sh === 'Ice' ? 'bg-sky-700 text-white border-sky-700' : sh === 'Hot' ? 'bg-orange-600 text-white border-orange-600' : 'bg-coffee-800 text-white border-coffee-800';
         const head = suhus.length > 1 ? `<button type="button" onclick="event.stopPropagation();pickVariantFacet('${ctx}','${key}','suhu','${sh}')" class="${headCls} rounded-xl border font-extrabold text-center min-h-0 ${on ? color : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'}">${sh === 'Ice' ? '🧊 Ice' : sh === 'Hot' ? '🔥 Hot' : sh === '' ? 'Biasa' : escHtml(sh)}</button>` : '';
-        const sizes = vs.map(v => `<button type="button" onclick="event.stopPropagation();pickVariant('${ctx}','${key}','${v.kode_menu}')" class="${sizeCls} rounded-xl border font-bold text-center min-h-0 ${v.kode_menu === cur.kode_menu ? 'bg-coffee-800 text-white border-coffee-800 shadow' : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'} ${v.aktif === false ? 'opacity-50' : ''}">${escHtml(v.ukuran || v.kode_menu)}</button>`).join('');
+        // Hanya tampilkan tombol ukuran bila suhu ini punya lebih dari satu ukuran.
+        const sizes = (vs.length < 2 && suhus.length > 1) ? '' : vs.map(v => `<button type="button" onclick="event.stopPropagation();pickVariant('${ctx}','${key}','${v.kode_menu}')" class="${sizeCls} rounded-xl border font-bold text-center min-h-0 ${v.kode_menu === cur.kode_menu ? 'bg-coffee-800 text-white border-coffee-800 shadow' : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'} ${v.aktif === false ? 'opacity-50' : ''}">${escHtml(v.ukuran || v.kode_menu)}</button>`).join('');
         return `<div class="flex flex-col gap-1.5 items-stretch">${head}${sizes}</div>`;
       }).join('');
       return `<div class="flex gap-2 items-start shrink-0">${cols}</div>`;
