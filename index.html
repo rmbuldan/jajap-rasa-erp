@@ -799,7 +799,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-coffee-700 mb-1">Nama Karyawan</label>
-                <input type="text" id="exp-gaji-nama" value="Barista Jajap Rasa" required class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-coffee-50" />
+                <input type="text" id="exp-gaji-nama" list="employee-names" placeholder="Pilih / ketik nama karyawan" required class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-coffee-50" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-coffee-700 mb-1">Komponen Penggajian</label>
@@ -1301,7 +1301,7 @@
             </div>
             <div>
               <label class="block font-semibold text-coffee-700 mb-1">Nama Karyawan</label>
-              <input type="text" id="abs-nama" list="employee-names" value="Barista Jajap Rasa" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
+              <input type="text" id="abs-nama" list="employee-names" placeholder="Pilih / ketik nama karyawan" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
             </div>
             <div>
               <label class="block font-semibold text-coffee-700 mb-1">Catatan Shift</label>
@@ -1346,7 +1346,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label class="block font-semibold text-coffee-700 mb-1">Nama Karyawan</label>
-                <input type="text" id="sdm-pay-nama" list="employee-names" oninput="autoFillSdmSalaryNominal()" value="Barista Jajap Rasa" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
+                <input type="text" id="sdm-pay-nama" list="employee-names" oninput="autoFillSdmSalaryNominal()" placeholder="Pilih / ketik nama karyawan" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
               </div>
               <div>
                 <label class="block font-semibold text-coffee-700 mb-1">Nominal Bayar</label>
@@ -3237,18 +3237,12 @@
         sum + (sale.details || []).reduce((ds, d) => ds + Number(d.qty_terjual), 0), 0);
 
       const bonusInfo = computeBonusRate(totalCup);
-      let hakPokok = Number(s.gaji_pokok || 0);
-      let hakMakan = hadirCount * Number(s.uang_makan || 0);
-      let hakBonus = totalCup * bonusInfo.rate;
-      const emps = payrollEmployees();
-      if (emps.length) {
-        // Mode per karyawan: jumlahkan hak semua karyawan aktif yang punya pengaturan gaji.
-        hakPokok = 0; hakMakan = 0; hakBonus = 0;
-        emps.forEach(e => {
-          const pay = employeePay(e, { hadir: employeeHadirCount(e, d => d.startsWith(monthStr)), totalCup });
-          hakPokok += pay.pokok; hakMakan += pay.makan; hakBonus += pay.bonus;
-        });
-      }
+      // Gaji hanya dari karyawan di menu Tim. Tanpa karyawan, total hak = Rp0.
+      let hakPokok = 0, hakMakan = 0, hakBonus = 0;
+      payrollEmployees().forEach(e => {
+        const pay = employeePay(e, { hadir: employeeHadirCount(e, d => d.startsWith(monthStr)), totalCup });
+        hakPokok += pay.pokok; hakMakan += pay.makan; hakBonus += pay.bonus;
+      });
       const totalHak = hakPokok + hakMakan + hakBonus;
 
       // Pembayaran dihitung ke periode gaji yang dipilih saat transaksi dibuat.
@@ -3331,7 +3325,7 @@
       }
 
       if (komp === 'Uang Makan') {
-        nomEl.value = pay.hakMakan || Number(appState.settings.uang_makan);
+        nomEl.value = pay.hakMakan || 0;
         ketEl.value = `Uang makan ${pay.hadirCount} hari hadir (${periode})`;
       } else if (komp === 'Gaji Pokok Bulanan') {
         nomEl.value = pay.hakPokok;
@@ -4855,7 +4849,7 @@
       if (!nomEl) return;
 
       if (komp === 'Uang Makan') {
-        nomEl.value = pay.hakMakan || Number(appState.settings.uang_makan);
+        nomEl.value = pay.hakMakan || 0;
         ketEl.value = `Uang makan ${pay.hadirCount} hari hadir (${periode})`;
       } else if (komp === 'Gaji Pokok Bulanan') {
         nomEl.value = pay.hakPokok;
@@ -5591,7 +5585,8 @@
         attBody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-coffee-500">Belum ada data absensi pada ${activeMonth}.</td></tr>`;
       } else {
         attBody.innerHTML = attList.map(a => {
-          const makan = a.status === 'Hadir' ? Number(s.uang_makan || 0) : 0;
+          const emp = payrollEmployees().find(e => e.nama === a.nama_karyawan);
+          const makan = a.status === 'Hadir' && emp && empSkema(emp) === 'standar' ? Number(emp.uang_makan || 0) : 0;
           return `
             <tr class="hover:bg-coffee-50/70">
               <td class="py-2 px-3 font-bold whitespace-nowrap">${a.tanggal}</td>
@@ -5957,20 +5952,14 @@
       const totalCup = (salesInRange || []).reduce((sum, sale) =>
         sum + (sale.details || []).reduce((detailSum, detail) => detailSum + Number(detail.qty_terjual || 0), 0), 0);
       const bonusInfo = computeBonusRate(totalCup);
-      let hakPokok = getProratedMonthlyAmount(dashboardDateFrom, dashboardDateTo, appState.settings.gaji_pokok);
-      let hakMakan = hadirCount * Number(appState.settings.uang_makan || 0);
-      let hakBonus = totalCup * bonusInfo.rate;
-      const empsDash = payrollEmployees();
-      if (empsDash.length) {
-        hakPokok = 0; hakMakan = 0; hakBonus = 0;
-        empsDash.forEach(e => {
-          const pay = employeePay(e, {
-            hadir: employeeHadirCount(e, d => isWithinDashboardRange(d)), totalCup,
-            pokok: getProratedMonthlyAmount(dashboardDateFrom, dashboardDateTo, Number(e.gaji_pokok || 0))
-          });
-          hakPokok += pay.pokok; hakMakan += pay.makan; hakBonus += pay.bonus;
+      let hakPokok = 0, hakMakan = 0, hakBonus = 0;
+      payrollEmployees().forEach(e => {
+        const pay = employeePay(e, {
+          hadir: employeeHadirCount(e, d => isWithinDashboardRange(d)), totalCup,
+          pokok: ['none', 'bagi_hasil'].includes(empSkema(e)) ? 0 : getProratedMonthlyAmount(dashboardDateFrom, dashboardDateTo, Number(e.gaji_pokok || 0))
         });
-      }
+        hakPokok += pay.pokok; hakMakan += pay.makan; hakBonus += pay.bonus;
+      });
       const totalHak = hakPokok + hakMakan + hakBonus;
       const salaryPayments = appState.expenses.filter(ex => ex.jenis === 'GAJI' && isWithinDashboardRange(ex.tanggal));
       const sudahDibayar = salaryPayments.reduce((sum, ex) => sum + Number(ex.nominal || 0), 0);
@@ -6424,7 +6413,7 @@
     }
     function updateLiveSimulator() {
       if (!document.getElementById('sim-cup-slider')) return;
-      const teamMode = payrollEmployees().length > 0;
+      const teamMode = true;
       const note = document.getElementById('team-pay-note'), legacy = document.getElementById('legacy-pay-fields');
       if (note) note.classList.toggle('hidden', !teamMode);
       if (legacy) legacy.classList.toggle('hidden', teamMode);
@@ -6435,8 +6424,9 @@
       const omzet = simCup * avg.price, hpp = simCup * avg.hpp;
       let gaji = 0, tierTxt = '';
       if (teamMode) {
-        payrollEmployees().forEach(e => { const pay = employeePay(e, { hadir: simHari, totalCup: simCup }); gaji += pay.total; });
-        tierTxt = '(per karyawan, dari menu Tim)';
+        const ps = payrollEmployees();
+        ps.forEach(e => { const pay = employeePay(e, { hadir: simHari, totalCup: simCup }); gaji += pay.total; });
+        tierTxt = ps.length ? '(per karyawan, dari menu Tim)' : '(belum ada karyawan di menu Tim)';
       } else {
         const pokok = Number(document.getElementById('set-gaji-pokok').value) || 0;
         const makan = Number(document.getElementById('set-uang-makan').value) || 0;
