@@ -3211,14 +3211,25 @@
     }
     function variantChips(g, ctx, cur) {
       if (g.variants.length < 2) return '';
-      const chip = (label, on, js) => `<button type="button" onclick="event.stopPropagation();${js}" class="px-2 py-0.5 rounded-full border text-[10px] font-bold min-h-0 ${on ? 'bg-coffee-800 text-white border-coffee-800' : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'}">${escHtml(label)}</button>`;
-      const allSuhu = [...new Set(g.variants.map(v => v.suhu || ''))];
-      const suhus = allSuhu.length > 1 ? allSuhu : [];
-      const sizes = [...new Set(g.variants.filter(v => (v.suhu || '') === (cur.suhu || '')).map(v => v.ukuran || ''))];
-      let html = '';
-      if (suhus.length) html += `<div class="flex flex-wrap justify-end gap-1">${suhus.map(s => chip(s === 'Ice' ? '🧊 Ice' : s === 'Hot' ? '🔥 Hot' : s === '' ? 'Biasa' : s, (cur.suhu || '') === s, `pickVariantFacet('${ctx}','${escHtml(g.key)}','suhu','${s}')`)).join('')}</div>`;
-      if (sizes.length > 1) html += `<div class="flex flex-wrap justify-end gap-1">${sizes.map(z => chip(z, (cur.ukuran || '') === z, `pickVariantFacet('${ctx}','${escHtml(g.key)}','ukuran','${escHtml(z)}')`)).join('')}</div>`;
-      return html;
+      const big = ctx === 'pos';
+      const order = { Ice: 0, Hot: 1 };
+      const suhus = [...new Set(g.variants.map(v => v.suhu || ''))].sort((a, b) => (a === '' ? 9 : order[a] ?? 5) - (b === '' ? 9 : order[b] ?? 5));
+      const key = escHtml(g.key);
+      const sizeCls = big ? 'px-3 py-3 text-sm min-w-[4.2rem]' : 'px-3 py-2 text-xs min-w-[3.6rem]';
+      const headCls = big ? 'px-3 py-2.5 text-xs' : 'px-3 py-1.5 text-[11px]';
+      const cols = suhus.map(sh => {
+        const vs = g.variants.filter(v => (v.suhu || '') === sh);
+        const on = (cur.suhu || '') === sh;
+        const color = sh === 'Ice' ? 'bg-sky-700 text-white border-sky-700' : sh === 'Hot' ? 'bg-orange-600 text-white border-orange-600' : 'bg-coffee-800 text-white border-coffee-800';
+        const head = suhus.length > 1 ? `<button type="button" onclick="event.stopPropagation();pickVariantFacet('${ctx}','${key}','suhu','${sh}')" class="${headCls} rounded-xl border font-extrabold text-center min-h-0 ${on ? color : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'}">${sh === 'Ice' ? '🧊 Ice' : sh === 'Hot' ? '🔥 Hot' : sh === '' ? 'Biasa' : escHtml(sh)}</button>` : '';
+        const sizes = vs.map(v => `<button type="button" onclick="event.stopPropagation();pickVariant('${ctx}','${key}','${v.kode_menu}')" class="${sizeCls} rounded-xl border font-bold text-center min-h-0 ${v.kode_menu === cur.kode_menu ? 'bg-coffee-800 text-white border-coffee-800 shadow' : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'} ${v.aktif === false ? 'opacity-50' : ''}">${escHtml(v.ukuran || v.kode_menu)}</button>`).join('');
+        return `<div class="flex flex-col gap-1.5 items-stretch">${head}${sizes}</div>`;
+      }).join('');
+      return `<div class="flex gap-2 items-start shrink-0">${cols}</div>`;
+    }
+    function pickVariant(ctx, key, kode) {
+      variantSel[ctx][key] = kode;
+      if (ctx === 'pos') renderPosMenus(); else renderRecipeCards();
     }
     function pickVariantFacet(ctx, key, facet, value) {
       const g = menuGroups(ctx === 'pos').find(x => x.key === key); if (!g) return;
@@ -3654,14 +3665,14 @@
         return `
           <div role="button" tabindex="0" onclick="addToCart('${m.kode_menu}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addToCart('${m.kode_menu}')}"
             class="touch-btn cursor-pointer text-left bg-white hover:bg-coffee-50 active:scale-[0.99] rounded-2xl border ${qtyInCart > 0 ? 'border-gold-500 ring-2 ring-gold-400/30' : 'border-coffee-200'} p-4 shadow-sm transition flex flex-col justify-between gap-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
                 <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-800">${m.kode_menu} • ${escHtml(variantLabel(m))}</span>
                 <h4 class="font-display font-bold text-sm text-coffee-900 mt-1.5">${escHtml(g.nama)}</h4>
+                ${qtyInCart > 0 ? `<span class="inline-block mt-1.5 px-2.5 py-1 rounded-full bg-gold-500 text-white font-extrabold text-xs">${qtyInCart}x di keranjang</span>` : ''}
               </div>
-              ${qtyInCart > 0 ? `<span class="px-2.5 py-1 rounded-full bg-gold-500 text-white font-extrabold text-xs shrink-0">${qtyInCart}x</span>` : ''}
+              ${chips}
             </div>
-            ${chips ? `<div class="space-y-1">${chips.replace(/justify-end/g, 'justify-start')}</div>` : ''}
             <div class="flex items-baseline justify-between pt-2 border-t border-coffee-100 text-xs">
               <span class="font-display font-extrabold text-base text-coffee-900">${formatRp(m.harga_jual)}</span>
               <span class="text-[11px] font-semibold ${laba >= 0 ? 'text-emerald-700' : 'text-red-600'}">Laba: ${formatRp(laba)}</span>
@@ -3956,20 +3967,18 @@
           <div class="bg-white rounded-2xl border border-coffee-200 p-4 shadow-sm flex flex-col justify-between gap-3">
             <div class="space-y-2">
               <div class="flex items-start justify-between gap-2">
-                <div>
+                <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-900">${menu.kode_menu} • ${escHtml(variantLabel(menu))}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-900">${menu.kode_menu}${chips ? '' : ' • ' + escHtml(variantLabel(menu))}</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${menu.aktif === false ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">${menu.aktif === false ? 'Nonaktif' : 'Aktif'}</span>
                   </div>
                   <h4 class="font-display font-bold text-sm mt-1"><button type="button" onclick="openMenuDetail('${menu.kode_menu}')" class="text-left text-coffee-900 hover:text-gold-600 underline decoration-dotted underline-offset-2 min-h-0" title="Lihat detail, kelola varian, dan riwayat penjualan">${escHtml(menu.nama_menu)}</button></h4>
                   <p class="text-xs font-extrabold text-gold-600">Jual: ${formatRp(menu.harga_jual)}</p>
                 </div>
-                <div class="flex flex-col items-end gap-1.5 shrink-0">
-                  <button type="button" onclick="openMenuModal('${menu.kode_menu}')" class="px-2.5 py-1 rounded-lg bg-coffee-100 hover:bg-coffee-200 text-coffee-900 text-[11px] font-bold min-h-0">
-                    ✏️ Edit Menu
-                  </button>
-                  ${chips}
-                </div>
+                ${chips}
+                <button type="button" onclick="openMenuModal('${menu.kode_menu}')" class="px-2.5 py-1 rounded-lg bg-coffee-100 hover:bg-coffee-200 text-coffee-900 text-[11px] font-bold min-h-0 shrink-0 self-start">
+                  ✏️ Edit
+                </button>
               </div>
 
               <div class="bg-coffee-50 rounded-xl border border-coffee-200 overflow-hidden max-h-52 overflow-y-auto">
