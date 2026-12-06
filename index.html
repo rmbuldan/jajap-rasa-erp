@@ -50,9 +50,8 @@
   <!-- Supabase JS SDK v2 CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    html, body {
-      overflow-x: hidden;
-      overflow-y: auto;
+    html { overflow-x: hidden; }
+    body {
       background-color: #FAF6F0;
       color: #261611;
       -webkit-tap-highlight-color: transparent;
@@ -141,10 +140,19 @@
     /* Pembatasan tampilan menurut role (penegakan sebenarnya ada di server/RLS) */
     body:not(.role-owner) [data-owner-only] { display: none !important; }
     body.role-operasional [data-ops-hide] { display: none !important; }
-    #app-sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 16rem; transform: translateX(-100%); transition: transform .2s ease; z-index: 50; overflow-y: auto; }
+    /* Header dan sidebar posisi tetap: tidak ikut ter-scroll. */
+    body { padding-top: var(--hdr, 76px); }
+    #app-header { position: fixed; top: 0; left: 0; right: 0; z-index: 30; }
+    #app-header .hdr-inner { max-width: none; }
+    #btn-logout { order: 99; }
+    #app-sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 16rem; transform: translateX(-100%); transition: transform .2s ease; z-index: 50; overflow-y: auto; overscroll-behavior: contain; }
     #app-sidebar.open { transform: none; }
     @media (min-width: 1024px) {
-      #app-sidebar { position: sticky; top: var(--hdr, 150px); height: calc(100vh - var(--hdr, 150px)); transform: none; width: 15rem; flex-shrink: 0; z-index: 10; }
+      #app-sidebar { top: var(--hdr, 76px); transform: none; width: 15rem; z-index: 20; }
+      #app-main-wrap { padding-left: 15rem; }
+      #app-header .hdr-inner { flex-wrap: nowrap; }
+      #app-header .hdr-right { flex-wrap: nowrap; width: auto; margin-left: auto; }
+      #app-header .hdr-brand { flex: 0 1 auto; }
     }
     .staff-only { display: none; }
     body.role-asisten .staff-only, body.role-operasional .staff-only { display: block; }
@@ -159,9 +167,9 @@
   <!-- ===================================================================== -->
   <!-- TOP HEADER & 9-TAB RESPONSIVE NAVIGATION                              -->
   <!-- ===================================================================== -->
-  <header class="sticky top-0 z-30 bg-coffee-800 text-coffee-50 border-b border-coffee-700 shadow-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
+  <header id="app-header" class="bg-coffee-800 text-coffee-50 border-b border-coffee-700 shadow-md">
+    <div class="hdr-inner max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="hdr-brand flex items-center gap-2.5 min-w-0">
         <button type="button" onclick="toggleSidebar()" class="lg:hidden touch-btn shrink-0 w-10 h-10 rounded-xl bg-coffee-700 hover:bg-coffee-600 text-white text-lg flex items-center justify-center border border-coffee-500/50" aria-label="Buka menu">☰</button>
         <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shrink-0 shadow p-0.5">
           <img class="js-logo h-full w-auto object-contain" alt="Logo Jajap Rasa Kopi" />
@@ -176,7 +184,7 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+      <div class="hdr-right flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
         <div class="flex items-center gap-1.5 bg-coffee-900/90 px-2.5 py-1 rounded-xl border border-coffee-700">
           <span class="text-[11px] text-coffee-200 font-medium">Periode:</span>
           <input
@@ -234,13 +242,13 @@
   </header>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed top-24 right-3 left-3 sm:left-auto sm:w-96 z-50 pointer-events-none flex flex-col gap-2"></div>
+  <div id="toast-container" class="fixed top-20 right-3 left-3 sm:left-auto sm:w-96 z-50 pointer-events-none flex flex-col gap-2"></div>
 
   <!-- ===================================================================== -->
   <!-- MAIN WORKSPACE                                                        -->
   <!-- ===================================================================== -->
   <div id="sidebar-overlay" class="hidden fixed inset-0 z-40 bg-black/50 lg:hidden" onclick="closeSidebar()"></div>
-  <div class="flex flex-1 w-full items-start">
+  <div id="app-main-wrap" class="flex flex-1 w-full items-start">
     <aside id="app-sidebar" class="bg-coffee-900 border-r border-coffee-700" aria-label="Menu utama">
       <div class="lg:hidden flex items-center justify-between px-4 py-3 border-b border-coffee-700">
         <span class="font-display font-bold text-white text-sm">Menu</span>
@@ -2026,9 +2034,20 @@
           <h3 id="md-nama" class="font-display font-extrabold text-lg text-coffee-900"></h3>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="md-btn-edit" class="touch-btn px-3 py-2 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white text-xs font-bold">✏️ Edit Menu</button>
+          <button type="button" id="md-btn-edit" class="touch-btn px-3 py-2 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white text-xs font-bold">✏️ Edit varian</button>
           <button type="button" onclick="closeModal('modal-menu-detail')" class="text-coffee-500 hover:text-coffee-900 font-bold text-xl min-h-0" aria-label="Tutup">&times;</button>
         </div>
+      </div>
+      <div class="bg-coffee-50 border border-coffee-200 rounded-xl p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-display font-bold text-sm text-coffee-900">Varian menu</h4>
+          <div class="flex gap-1.5" id="md-var-actions">
+            <button type="button" id="md-btn-addvar" onclick="addVariantFromDetail()" class="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-600 text-white font-bold text-[11px] min-h-0">+ Tambah varian</button>
+            <button type="button" id="md-btn-delvar" onclick="deleteVariantFromDetail()" class="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold text-[11px] min-h-0">🗑️ Hapus varian ini</button>
+          </div>
+        </div>
+        <div id="md-variants" class="flex flex-wrap gap-1.5"></div>
+        <p class="text-[10px] text-coffee-500">Tiap varian punya harga dan resep sendiri. Pilih varian untuk melihat HPP, komposisi, dan penjualannya.</p>
       </div>
       <div id="md-stats" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs"></div>
       <div>
@@ -2160,7 +2179,7 @@
           <label class="block font-semibold text-coffee-700 mb-1">Password Admin</label>
           <input type="password" id="cfg-supabase-password" autocomplete="current-password" placeholder="Password akun Supabase Auth" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 text-xs" />
         </div>
-        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">ID pengguna harus sudah didaftarkan pada tabel <strong>profiles</strong>, terhubung ke akun Supabase Auth, dan memiliki role <strong>admin</strong>. Jangan gunakan service_role / secret key di HTML.</p>
+        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">ID pengguna harus sudah didaftarkan pada tabel <strong>profiles</strong>, terhubung ke akun Supabase Auth, dan memiliki role <strong>owner</strong>, <strong>asisten</strong>, atau <strong>operasional</strong>. Jangan gunakan service_role / secret key di HTML.</p>
         <div class="flex gap-2 pt-2">
           <button type="button" onclick="saveSupabaseConfig()" class="touch-btn flex-1 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold">
             Login &amp; Sinkronkan
@@ -2236,7 +2255,8 @@
             </select>
           </div>
           <div>
-            <label class="block font-semibold text-coffee-700 mb-1">Satuan Besar</label>
+            <div class="flex items-center justify-between mb-1"><label class="font-semibold text-coffee-700">Satuan Besar</label>
+              <button type="button" onclick="removeMainBigUnit()" class="text-[10px] text-red-600 font-bold hover:underline min-h-0">Hapus satuan ini</button></div>
             <select id="item-sat-besar-select" onchange="onSatuanBesarSelectChange('item'); computeItemFormulaPrices()" class="w-full px-2.5 py-2 rounded-lg border border-coffee-300 bg-white font-bold"></select>
             <input type="text" id="item-sat-besar-custom" oninput="computeItemFormulaPrices()" placeholder="Satuan custom..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-gold-400 bg-white text-xs" />
           </div>
@@ -2399,6 +2419,18 @@
             <input type="text" id="menu-form-nama" required placeholder="Misal: Kopi Susu Caramel" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
           </div>
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-coffee-700 mb-1">Varian dari menu</label>
+            <select id="menu-form-induk" onchange="onMenuIndukChange()" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-coffee-700 mb-1">Suhu</label>
+            <select id="menu-form-suhu" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold">
+              <option value="">Tanpa keterangan</option><option value="Ice">Ice (dingin)</option><option value="Hot">Hot (panas)</option>
+            </select>
+          </div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label class="block font-semibold text-coffee-700 mb-1">Ukuran</label>
@@ -2423,13 +2455,13 @@
         <div id="menu-auto-pack-box" class="bg-coffee-50 p-3 rounded-xl border border-coffee-200">
           <label class="flex items-center gap-2 text-xs text-coffee-800 cursor-pointer font-semibold">
             <input type="checkbox" id="menu-auto-pack" checked class="rounded border-coffee-300 min-h-0" />
-            <span>Otomatis sertakan Es Batu 150g + Kemasan 12 oz (Cup, Sticker, Sedotan, Plastik)</span>
+            <span id="menu-auto-pack-text">Otomatis sertakan Es Batu 150g + Kemasan 12 oz (Cup, Sticker, Sedotan, Plastik)</span>
           </label>
         </div>
 
         <div class="flex items-center justify-between pt-2">
           <button type="button" id="btn-delete-menu" onclick="deleteMenuFromModal()" class="hidden touch-btn px-3 py-2 rounded-xl bg-red-100 text-red-700 font-bold">
-            🗑️ Hapus Menu
+            🗑️ Hapus Varian / Menu
           </button>
           <div class="flex gap-2 ml-auto">
             <button type="button" onclick="closeModal('modal-menu')" class="touch-btn px-4 py-2 rounded-xl bg-coffee-100 text-coffee-800 font-bold">Batal</button>
@@ -3152,6 +3184,82 @@
       return comps.reduce((sum, c) => sum + (Number(c.qty_dasar) * getUnitPrice(c.kode_bahan)), 0);
     }
 
+    // ===== Varian menu =====
+    // Satu varian = satu baris menu (kode, ukuran, suhu, harga, resep sendiri). Varian satu menu digabung lewat field "induk".
+    function menuGroupKey(m) { return m.induk || m.kode_menu; }
+    function variantLabel(m) { return [m.suhu, m.ukuran].filter(Boolean).join(' ') || m.kode_menu; }
+    function menuGroups(onlyActive) {
+      const map = new Map();
+      (appState.menus || []).forEach(m => {
+        if (onlyActive && m.aktif === false) return;
+        const k = menuGroupKey(m);
+        if (!map.has(k)) map.set(k, { key: k, nama: m.nama_menu, variants: [] });
+        map.get(k).variants.push(m);
+      });
+      return [...map.values()];
+    }
+    function menuGroupOf(kode) {
+      const m = (appState.menus || []).find(x => x.kode_menu === kode); if (!m) return null;
+      const k = menuGroupKey(m);
+      const vs = appState.menus.filter(x => menuGroupKey(x) === k);
+      return { key: k, nama: vs[0].nama_menu, variants: vs };
+    }
+    const variantSel = { recipe: {}, pos: {} };
+    function selectedVariant(g, ctx) {
+      const kode = variantSel[ctx][g.key];
+      return g.variants.find(v => v.kode_menu === kode) || g.variants[0];
+    }
+    function variantChips(g, ctx, cur) {
+      if (g.variants.length < 2) return '';
+      const chip = (label, on, js) => `<button type="button" onclick="event.stopPropagation();${js}" class="px-2 py-0.5 rounded-full border text-[10px] font-bold min-h-0 ${on ? 'bg-coffee-800 text-white border-coffee-800' : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'}">${escHtml(label)}</button>`;
+      const allSuhu = [...new Set(g.variants.map(v => v.suhu || ''))];
+      const suhus = allSuhu.length > 1 ? allSuhu : [];
+      const sizes = [...new Set(g.variants.filter(v => (v.suhu || '') === (cur.suhu || '')).map(v => v.ukuran || ''))];
+      let html = '';
+      if (suhus.length) html += `<div class="flex flex-wrap justify-end gap-1">${suhus.map(s => chip(s === 'Ice' ? '🧊 Ice' : s === 'Hot' ? '🔥 Hot' : s === '' ? 'Biasa' : s, (cur.suhu || '') === s, `pickVariantFacet('${ctx}','${escHtml(g.key)}','suhu','${s}')`)).join('')}</div>`;
+      if (sizes.length > 1) html += `<div class="flex flex-wrap justify-end gap-1">${sizes.map(z => chip(z, (cur.ukuran || '') === z, `pickVariantFacet('${ctx}','${escHtml(g.key)}','ukuran','${escHtml(z)}')`)).join('')}</div>`;
+      return html;
+    }
+    function pickVariantFacet(ctx, key, facet, value) {
+      const g = menuGroups(ctx === 'pos').find(x => x.key === key); if (!g) return;
+      const cur = selectedVariant(g, ctx);
+      let pick;
+      if (facet === 'suhu') {
+        const c = g.variants.filter(v => (v.suhu || '') === value);
+        pick = c.find(v => (v.ukuran || '') === (cur.ukuran || '')) || c[0];
+      } else {
+        pick = g.variants.find(v => (v.suhu || '') === (cur.suhu || '') && (v.ukuran || '') === value);
+      }
+      if (!pick) return;
+      variantSel[ctx][key] = pick.kode_menu;
+      if (ctx === 'pos') renderPosMenus(); else renderRecipeCards();
+    }
+    function menuHasSales(kode) {
+      return (appState.sales || []).some(s => (s.details || []).some(d => d.kode_menu === kode));
+    }
+    function deleteVariant(kode) {
+      const m = (appState.menus || []).find(x => x.kode_menu === kode); if (!m) return;
+      if (menuHasSales(kode)) { showToast('Varian ini sudah punya riwayat penjualan, jadi tidak bisa dihapus. Ubah statusnya jadi Nonaktif lewat Edit.', 'error'); return; }
+      appState.menus = appState.menus.filter(x => x.kode_menu !== kode);
+      appState.menuRecipes = appState.menuRecipes.filter(r => r.kode_menu !== kode);
+      saveLocalState(); refreshAllViews();
+      showToast(`Varian ${variantLabel(m)} dihapus.`, 'info');
+      return true;
+    }
+    async function deleteVariantFromDetail() {
+      const kode = menuDetailCode; const m = (appState.menus || []).find(x => x.kode_menu === kode); if (!m) return;
+      const g = menuGroupOf(kode);
+      if (!(await requireDeletePassword(`Hapus varian "${m.nama_menu} ${variantLabel(m)}"?`))) return;
+      const others = g.variants.filter(v => v.kode_menu !== kode);
+      if (!deleteVariant(kode)) return;
+      if (others.length) openMenuDetail(others[0].kode_menu); else closeModal('modal-menu-detail');
+    }
+    function addVariantFromDetail() {
+      const g = menuGroupOf(menuDetailCode); if (!g) return;
+      closeModal('modal-menu-detail');
+      openMenuModal(null, { indukKey: g.key, copyFrom: menuDetailCode });
+    }
+
     function getMenuHpp(kodeMenu) {
       const comps = appState.menuRecipes.filter(r => r.kode_menu === kodeMenu);
       return comps.reduce((sum, c) => sum + (Number(c.qty_dasar) * getUnitPrice(c.kode_item)), 0);
@@ -3529,37 +3637,36 @@
       if (!grid) return;
 
       const activeMenus = appState.menus.filter(m => m.aktif !== false);
-      if (countBadge) countBadge.textContent = `${activeMenus.length} Menu Aktif`;
+      if (countBadge) countBadge.textContent = `${menuGroups(true).length} Menu Aktif`;
 
       if (activeMenus.length === 0) {
         grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-coffee-200 p-6 text-center text-xs text-coffee-500">Belum ada menu aktif di katalog.</div>`;
         return;
       }
 
-      grid.innerHTML = activeMenus.map(m => {
+      grid.innerHTML = menuGroups(true).map(g => {
+        const m = selectedVariant(g, 'pos');
         const hpp = getMenuHpp(m.kode_menu);
         const laba = Number(m.harga_jual) - hpp;
-        const inCart = cart.find(c => c.kode_menu === m.kode_menu);
-        const qtyInCart = inCart ? inCart.qty : 0;
+        const qtyInCart = cart.filter(c => g.variants.some(v => v.kode_menu === c.kode_menu)).reduce((t, c) => t + c.qty, 0);
+        const chips = variantChips(g, 'pos', m);
 
         return `
-          <button
-            type="button"
-            onclick="addToCart('${m.kode_menu}')"
-            class="touch-btn text-left bg-white hover:bg-coffee-50 active:scale-[0.99] rounded-2xl border ${qtyInCart > 0 ? 'border-gold-500 ring-2 ring-gold-400/30' : 'border-coffee-200'} p-4 shadow-sm transition flex flex-col justify-between gap-2.5"
-          >
+          <div role="button" tabindex="0" onclick="addToCart('${m.kode_menu}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addToCart('${m.kode_menu}')}"
+            class="touch-btn cursor-pointer text-left bg-white hover:bg-coffee-50 active:scale-[0.99] rounded-2xl border ${qtyInCart > 0 ? 'border-gold-500 ring-2 ring-gold-400/30' : 'border-coffee-200'} p-4 shadow-sm transition flex flex-col justify-between gap-2.5">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-800">${m.kode_menu} • ${m.ukuran}</span>
-                <h4 class="font-display font-bold text-sm text-coffee-900 mt-1.5">${m.nama_menu}</h4>
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-800">${m.kode_menu} • ${escHtml(variantLabel(m))}</span>
+                <h4 class="font-display font-bold text-sm text-coffee-900 mt-1.5">${escHtml(g.nama)}</h4>
               </div>
               ${qtyInCart > 0 ? `<span class="px-2.5 py-1 rounded-full bg-gold-500 text-white font-extrabold text-xs shrink-0">${qtyInCart}x</span>` : ''}
             </div>
+            ${chips ? `<div class="space-y-1">${chips.replace(/justify-end/g, 'justify-start')}</div>` : ''}
             <div class="flex items-baseline justify-between pt-2 border-t border-coffee-100 text-xs">
               <span class="font-display font-extrabold text-base text-coffee-900">${formatRp(m.harga_jual)}</span>
               <span class="text-[11px] font-semibold ${laba >= 0 ? 'text-emerald-700' : 'text-red-600'}">Laba: ${formatRp(laba)}</span>
             </div>
-          </button>
+          </div>
         `;
       }).join('');
     }
@@ -3573,7 +3680,7 @@
       } else {
         cart.push({
           kode_menu: menu.kode_menu,
-          nama_menu: menu.nama_menu,
+          nama_menu: menu.nama_menu + (menuGroupOf(menu.kode_menu).variants.length > 1 ? ' (' + variantLabel(menu) + ')' : ''),
           harga_satuan: Number(menu.harga_jual),
           hpp_satuan: getMenuHpp(menu.kode_menu),
           qty: 1
@@ -3837,7 +3944,9 @@
         `;
       }).join('');
 
-      menuGrid.innerHTML = appState.menus.map(menu => {
+      menuGrid.innerHTML = menuGroups(false).map(grp => {
+        const menu = selectedVariant(grp, 'recipe');
+        const chips = variantChips(grp, 'recipe', menu);
         const comps = appState.menuRecipes.filter(r => r.kode_menu === menu.kode_menu);
         const hpp = getMenuHpp(menu.kode_menu);
         const laba = Number(menu.harga_jual) - hpp;
@@ -3849,15 +3958,18 @@
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-900">${menu.kode_menu} • ${menu.ukuran}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-coffee-100 text-coffee-900">${menu.kode_menu} • ${escHtml(variantLabel(menu))}</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${menu.aktif === false ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">${menu.aktif === false ? 'Nonaktif' : 'Aktif'}</span>
                   </div>
-                  <h4 class="font-display font-bold text-sm mt-1"><button type="button" onclick="openMenuDetail('${menu.kode_menu}')" class="text-left text-coffee-900 hover:text-gold-600 underline decoration-dotted underline-offset-2 min-h-0" title="Lihat detail dan riwayat penjualan">${menu.nama_menu}</button></h4>
+                  <h4 class="font-display font-bold text-sm mt-1"><button type="button" onclick="openMenuDetail('${menu.kode_menu}')" class="text-left text-coffee-900 hover:text-gold-600 underline decoration-dotted underline-offset-2 min-h-0" title="Lihat detail, kelola varian, dan riwayat penjualan">${escHtml(menu.nama_menu)}</button></h4>
                   <p class="text-xs font-extrabold text-gold-600">Jual: ${formatRp(menu.harga_jual)}</p>
                 </div>
-                <button type="button" onclick="openMenuModal('${menu.kode_menu}')" class="px-2.5 py-1 rounded-lg bg-coffee-100 hover:bg-coffee-200 text-coffee-900 text-[11px] font-bold min-h-0">
-                  ✏️ Edit Menu
-                </button>
+                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                  <button type="button" onclick="openMenuModal('${menu.kode_menu}')" class="px-2.5 py-1 rounded-lg bg-coffee-100 hover:bg-coffee-200 text-coffee-900 text-[11px] font-bold min-h-0">
+                    ✏️ Edit Menu
+                  </button>
+                  ${chips}
+                </div>
               </div>
 
               <div class="bg-coffee-50 rounded-xl border border-coffee-200 overflow-hidden max-h-52 overflow-y-auto">
@@ -4002,7 +4114,22 @@
       refreshAllViews();
     }
 
-    function openMenuModal(kodeMenu = null) {
+    let menuCopyFrom = null;
+    function fillMenuIndukSelect(selected, excludeKode) {
+      const sel = document.getElementById('menu-form-induk');
+      sel.innerHTML = '<option value="">Menu mandiri (belum jadi varian)</option>' +
+        menuGroups(false).map(g => `<option value="${escHtml(g.key)}">Varian dari: ${escHtml(g.nama)}</option>`).join('');
+      sel.value = selected || '';
+      if (sel.value !== (selected || '')) sel.value = '';
+      onMenuIndukChange(true);
+    }
+    function onMenuIndukChange(silent) {
+      const sel = document.getElementById('menu-form-induk'), nama = document.getElementById('menu-form-nama');
+      const g = sel.value ? menuGroups(false).find(x => x.key === sel.value) : null;
+      if (g) { nama.value = g.nama; nama.readOnly = true; nama.classList.add('bg-coffee-100'); }
+      else { nama.readOnly = false; nama.classList.remove('bg-coffee-100'); }
+    }
+    function openMenuModal(kodeMenu = null, opts = {}) {
       const modal = document.getElementById('modal-menu');
       const title = document.getElementById('modal-menu-title');
       const modeInput = document.getElementById('menu-form-mode');
@@ -4013,17 +4140,21 @@
       const aktifSelect = document.getElementById('menu-form-aktif');
       const autoPackBox = document.getElementById('menu-auto-pack-box');
       const delBtn = document.getElementById('btn-delete-menu');
+      menuCopyFrom = opts.copyFrom || null;
 
       if (kodeMenu) {
         const menu = appState.menus.find(m => m.kode_menu === kodeMenu);
         if (!menu) return;
-        title.textContent = `Edit Menu: ${menu.nama_menu}`;
+        title.textContent = `Edit Varian: ${menu.nama_menu} ${variantLabel(menu)}`;
         modeInput.value = 'edit';
         kodeInput.value = menu.kode_menu;
         namaInput.value = menu.nama_menu;
         ukuranInput.value = menu.ukuran || '12 oz';
         hargaInput.value = menu.harga_jual;
         aktifSelect.value = menu.aktif === false ? 'false' : 'true';
+        document.getElementById('menu-form-suhu').value = menu.suhu || '';
+        const g = menuGroupOf(kodeMenu);
+        fillMenuIndukSelect(g.variants.length > 1 ? g.key : '');
         autoPackBox.classList.add('hidden');
         delBtn.classList.remove('hidden');
       } else {
@@ -4031,13 +4162,25 @@
           .map(m => parseInt((m.kode_menu || '').split('-')[1], 10))
           .filter(n => !Number.isNaN(n));
         const nextNum = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-        title.textContent = 'Tambah Menu Baru';
         modeInput.value = 'add';
         kodeInput.value = `MN-${String(nextNum).padStart(2, '0')}`;
         namaInput.value = '';
         ukuranInput.value = '12 oz';
         hargaInput.value = '';
         aktifSelect.value = 'true';
+        document.getElementById('menu-form-suhu').value = '';
+        fillMenuIndukSelect(opts.indukKey || '');
+        if (opts.copyFrom) {
+          const src = appState.menus.find(m => m.kode_menu === opts.copyFrom);
+          title.textContent = `Tambah Varian: ${src ? src.nama_menu : ''}`;
+          ukuranInput.value = '';
+          document.getElementById('menu-form-suhu').value = src && src.suhu ? src.suhu : '';
+          hargaInput.value = src ? src.harga_jual : '';
+          document.getElementById('menu-auto-pack-text').textContent = `Salin resep dari varian ${src ? variantLabel(src) : ''} (bisa diubah setelahnya)`;
+        } else {
+          title.textContent = 'Tambah Menu Baru';
+          document.getElementById('menu-auto-pack-text').textContent = 'Otomatis sertakan Es Batu 150g + Kemasan 12 oz (Cup, Sticker, Sedotan, Plastik)';
+        }
         document.getElementById('menu-auto-pack').checked = true;
         autoPackBox.classList.remove('hidden');
         delBtn.classList.add('hidden');
@@ -4049,15 +4192,24 @@
       e.preventDefault();
       const mode = document.getElementById('menu-form-mode').value;
       const kode = document.getElementById('menu-form-kode').value.trim().toUpperCase();
-      const nama = document.getElementById('menu-form-nama').value.trim();
+      let nama = document.getElementById('menu-form-nama').value.trim();
       const ukuran = document.getElementById('menu-form-ukuran').value.trim() || '12 oz';
+      const suhu = document.getElementById('menu-form-suhu').value;
       const harga = Number(document.getElementById('menu-form-harga').value) || 0;
       const aktif = document.getElementById('menu-form-aktif').value === 'true';
+      const indukSel = document.getElementById('menu-form-induk').value;
+      const induk = indukSel || kode;
+      const grp = indukSel ? menuGroups(false).find(g => g.key === indukSel) : null;
+      if (grp) nama = grp.nama;
+      const clash = (appState.menus || []).find(m => m.kode_menu !== kode && menuGroupKey(m) === induk && (m.suhu || '') === suhu && (m.ukuran || '').toLowerCase() === ukuran.toLowerCase());
+      if (indukSel && clash) { showToast(`Varian ${[suhu, ukuran].filter(Boolean).join(' ')} sudah ada di menu ini.`, 'error'); return; }
 
       if (mode === 'add') {
-        appState.menus.push({ kode_menu: kode, nama_menu: nama, ukuran, harga_jual: harga, aktif });
+        appState.menus.push({ kode_menu: kode, nama_menu: nama, ukuran, suhu, induk, harga_jual: harga, aktif });
 
-        if (document.getElementById('menu-auto-pack').checked) {
+        if (menuCopyFrom && document.getElementById('menu-auto-pack').checked) {
+          appState.menuRecipes.filter(r => r.kode_menu === menuCopyFrom).forEach(r => appState.menuRecipes.push({ kode_menu: kode, kode_item: r.kode_item, qty_dasar: r.qty_dasar }));
+        } else if (!menuCopyFrom && document.getElementById('menu-auto-pack').checked) {
           const defaultItems = [
             { kode_item: 'BB-08', qty_dasar: 150 },
             { kode_item: 'KM-01', qty_dasar: 1 },
@@ -4071,11 +4223,16 @@
             }
           });
         }
-        showToast(`Menu baru "${nama}" (${kode}) berhasil ditambahkan!`);
+        variantSel.recipe[induk] = kode;
+        showToast(menuCopyFrom ? `Varian ${[suhu, ukuran].filter(Boolean).join(' ')} ditambahkan.` : `Menu baru "${nama}" (${kode}) berhasil ditambahkan!`);
       } else {
         const idx = appState.menus.findIndex(m => m.kode_menu === kode);
         if (idx !== -1) {
-          appState.menus[idx] = { ...appState.menus[idx], nama_menu: nama, ukuran, harga_jual: harga, aktif };
+          const oldKey = menuGroupKey(appState.menus[idx]);
+          appState.menus[idx] = { ...appState.menus[idx], nama_menu: nama, ukuran, suhu, induk, harga_jual: harga, aktif };
+          // Nama dipakai bersama seluruh varian dalam satu menu.
+          appState.menus.forEach(m => { if (menuGroupKey(m) === induk) m.nama_menu = nama; });
+          if (oldKey !== induk) variantSel.recipe[induk] = kode;
         }
         showToast(`Menu "${nama}" diperbarui!`);
       }
@@ -4087,6 +4244,7 @@
 
     function deleteMenuFromModal() {
       const kode = document.getElementById('menu-form-kode').value;
+      if (menuHasSales(kode)) { showToast('Menu/varian ini sudah punya riwayat penjualan, jadi tidak bisa dihapus. Ubah statusnya jadi Nonaktif.', 'error'); return; }
       appState.menus = appState.menus.filter(m => m.kode_menu !== kode);
       appState.menuRecipes = appState.menuRecipes.filter(r => r.kode_menu !== kode);
       saveLocalState();
@@ -4812,6 +4970,17 @@
       document.getElementById('exp-hpp-qty-label').textContent = sel.value === 'dasar'
         ? `Qty / Gramasi (${itm.satuan_dasar})`
         : `Qty Beli (${unit.nama}) = ${fmtNum(unit.isi)} ${itm.satuan_dasar} per ${unit.nama}`;
+    }
+    // Hapus satuan besar utama: bila ada satuan tambahan, yang pertama naik jadi utama; bila tidak ada, jadi "tanpa satuan besar" (sama dengan satuan dasar, isi 1).
+    function removeMainBigUnit() {
+      const rows = [...document.querySelectorAll('#item-extra-units .extra-unit-row')].filter(r => r.querySelector('.eu-nama').value.trim() && Number(r.querySelector('.eu-isi').value) > 0);
+      const sel = document.getElementById('item-sat-besar-select'), custom = document.getElementById('item-sat-besar-custom'), faktor = document.getElementById('item-faktor');
+      let nama, isi;
+      if (rows.length) { nama = rows[0].querySelector('.eu-nama').value.trim(); isi = Number(rows[0].querySelector('.eu-isi').value); rows[0].remove(); }
+      else { nama = document.getElementById('item-sat-dasar').value; isi = 1; }
+      sel.value = '__CUSTOM__'; custom.classList.remove('hidden'); custom.value = nama; faktor.value = isi;
+      computeItemFormulaPrices();
+      showToast(rows.length ? `Satuan besar diganti ke "${nama}". Klik Simpan untuk menerapkan.` : 'Satuan besar dihapus (memakai satuan dasar). Klik Simpan untuk menerapkan.', 'info');
     }
     function renderExtraUnits(list) {
       const box = document.getElementById('item-extra-units'); if (!box) return;
@@ -6840,7 +7009,7 @@
             if (lookupError) throw lookupError;
             authEmail = typeof emailResult === 'string' ? emailResult : emailResult?.email;
           }
-          if (!authEmail) throw new Error('ID pengguna tidak ditemukan. Periksa ID atau hubungi administrator.');
+          if (!authEmail) throw new Error(`ID "${loginId.trim()}" belum terdaftar di tabel profiles (kolom login_id harus sama persis dan role owner/asisten/operasional). Sementara, Anda bisa login dengan mengetik email akun Auth pada kolom ID.`);
           const { data: loginData, error: loginError } = await supabaseClient.auth.signInWithPassword({
             email: authEmail, password
           });
@@ -7194,7 +7363,7 @@
       'saveWalletInitialBalances', 'setCapitalMode', 'submitCashTransfer', 'submitExpenseGaji',
       'submitInvestasiDana', 'submitSdmSalaryPayment', 'submitWalletTransfer', 'submitWithdrawProfit',
       'openResetDataModal', 'confirmResetERPData', 'exportERPData',
-      'saveEmployeeForm', 'openEmpUpdate', 'saveEmpUpdate', 'deleteEmployee', 'linkEmployeeAccount', 'changeEmployeeRole', 'unlinkEmployeeAccount',
+      'saveEmployeeForm', 'deleteVariantFromDetail', 'addVariantFromDetail', 'openEmpUpdate', 'saveEmpUpdate', 'deleteEmployee', 'linkEmployeeAccount', 'changeEmployeeRole', 'unlinkEmployeeAccount',
       'deleteAttendance', 'deletePremixFromModal', 'deleteSale', 'deleteMenuFromModal', 'deleteRecipeLine', 'deletePremixBatch',
       'deleteMasterItem', 'deleteInvestmentItem', 'deleteFixedCostItem', 'deleteFixedCostBill', 'deleteExpenseItem',
       'deleteWaste', 'deleteAsset'
@@ -7864,8 +8033,13 @@
       const canEdit = (typeof isOwner === 'function') ? isOwner() : true;
       document.getElementById('md-btn-edit').classList.toggle('hidden', !canEdit);
       document.getElementById('md-btn-add').classList.toggle('hidden', !canEdit);
-      document.getElementById('md-kode').textContent = `${menu.kode_menu} • ${menu.ukuran || ''} • ${menu.aktif === false ? 'Nonaktif' : 'Aktif'}`;
+      document.getElementById('md-kode').textContent = `${menu.kode_menu} • ${variantLabel(menu)} • ${menu.aktif === false ? 'Nonaktif' : 'Aktif'}`;
       document.getElementById('md-nama').textContent = menu.nama_menu;
+      const grp = menuGroupOf(kode);
+      variantSel.recipe[grp.key] = kode;
+      document.getElementById('md-variants').innerHTML = grp.variants.map(v => `<button type="button" onclick="openMenuDetail('${v.kode_menu}')" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold min-h-0 ${v.kode_menu === kode ? 'bg-coffee-800 text-white border-coffee-800' : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'} ${v.aktif === false ? 'opacity-60' : ''}">${escHtml(variantLabel(v))} · ${formatRp(v.harga_jual)}</button>`).join('');
+      document.getElementById('md-var-actions').classList.toggle('hidden', !canEdit);
+      document.getElementById('md-btn-delvar').classList.toggle('hidden', grp.variants.length < 2 && false);
       document.getElementById('md-btn-edit').onclick = () => { closeModal('modal-menu-detail'); openMenuModal(kode); };
       document.getElementById('md-btn-add').onclick = () => { closeModal('modal-menu-detail'); openRecipeLineModal('menu', kode); };
       const card = (t, v, cls = '') => `<div class="bg-coffee-50 rounded-xl p-2.5 border border-coffee-100"><p class="text-[10px] text-coffee-600">${t}</p><p class="font-extrabold ${cls}">${v}</p></div>`;
