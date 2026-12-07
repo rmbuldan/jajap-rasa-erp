@@ -2234,6 +2234,17 @@
       </div>
     </div>
   </div>
+  <div id="modal-menu-sales" class="fixed inset-0 z-[60] hidden bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 overflow-y-auto" onclick="if(event.target===this)closeModal('modal-menu-sales')">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 space-y-3 shadow-xl border border-coffee-200 my-auto">
+      <div class="flex items-start justify-between border-b border-coffee-100 pb-2">
+        <div><h3 id="ms-title" class="font-display font-extrabold text-lg text-coffee-900"></h3><p id="ms-range" class="text-[11px] text-coffee-600"></p></div>
+        <button type="button" onclick="closeModal('modal-menu-sales')" class="text-coffee-500 hover:text-coffee-900 font-bold text-xl min-h-0" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-coffee-200"><table class="w-full text-left text-xs min-w-[360px]">
+        <thead><tr class="bg-coffee-100/80 text-coffee-800 border-b border-coffee-200"><th class="py-2 px-2.5 font-bold">Varian</th><th class="py-2 px-2 text-right font-bold">Cup</th><th class="py-2 px-2 text-right font-bold">Omzet</th><th data-owner-only class="py-2 px-2 text-right font-bold">Laba Kotor</th></tr></thead>
+        <tbody id="ms-body" class="divide-y divide-coffee-100"></tbody></table></div>
+    </div>
+  </div>
   <div id="modal-day-detail" class="fixed inset-0 z-[60] hidden bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 overflow-y-auto" onclick="if(event.target===this)closeModal('modal-day-detail')">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-5 space-y-4 shadow-xl border border-coffee-200 my-auto">
       <div class="flex items-center justify-between border-b border-coffee-100 pb-3">
@@ -6765,18 +6776,19 @@
 
       // Menu performance bars
       const metric = document.getElementById('menu-chart-metric').value || 'cup';
-      const menuStats = appState.menus.map(m => {
+      const menuStats = menuGroups(false).map(g => {
         let cup = 0, omzet = 0, profit = 0;
+        const codes = g.variants.map(v => v.kode_menu);
         salesMonth.forEach(sl => {
           (sl.details || []).forEach(d => {
-            if (d.kode_menu === m.kode_menu) {
+            if (codes.includes(d.kode_menu)) {
               cup += Number(d.qty_terjual);
               omzet += Number(d.qty_terjual) * Number(d.harga_satuan);
               profit += Number(d.qty_terjual) * (Number(d.harga_satuan) - Number(d.hpp_satuan));
             }
           });
         });
-        return { ...m, cup, omzet, profit };
+        return { key: g.key, nama_menu: g.nama, nv: g.variants.length, cup, omzet, profit };
       });
 
       const maxVal = Math.max(1, ...menuStats.map(ms => ms[metric]));
@@ -6786,9 +6798,9 @@
         const pct = Math.round((val / maxVal) * 100);
         const valLabel = metric === 'cup' ? `${val} Cup` : formatRp(val);
         return `
-          <div class="space-y-1">
+          <div class="space-y-1 cursor-pointer" data-key="${escHtml(ms.key)}" onclick="openMenuSalesDetail(this.dataset.key)" title="Lihat rincian per varian">
             <div class="flex justify-between text-xs font-bold text-coffee-900">
-              <span>${ms.nama_menu}</span>
+              <span>${escHtml(ms.nama_menu)}${ms.nv > 1 ? ` <span class="text-[10px] font-semibold text-coffee-500">(${ms.nv} varian)</span>` : ''}</span>
               <span>${valLabel}</span>
             </div>
             <div class="w-full h-2.5 rounded-full bg-coffee-100 overflow-hidden">
@@ -6910,6 +6922,21 @@
     }
 
     // Popup rincian penjualan satu hari (dibuka dari klik tanggal pada grafik tren).
+    function openMenuSalesDetail(key) {
+      const g = menuGroups(false).find(x => x.key === key); if (!g) return;
+      const sales = appState.sales.filter(sl => isWithinDashboardRange(sl.tanggal));
+      let tc = 0, to = 0, tp = 0;
+      const rows = g.variants.map(v => {
+        let cup = 0, om = 0, pr = 0;
+        sales.forEach(sl => (sl.details || []).forEach(d => { if (d.kode_menu === v.kode_menu) { const q = Number(d.qty_terjual || 0); cup += q; om += q * Number(d.harga_satuan || 0); pr += q * (Number(d.harga_satuan || 0) - Number(d.hpp_satuan || 0)); } }));
+        tc += cup; to += om; tp += pr;
+        return `<tr><td class="py-2 px-2.5 font-semibold">${escHtml(g.variants.length > 1 ? variantLabel(v) : g.nama)}</td><td class="py-2 px-2 text-right font-bold">${cup}</td><td class="py-2 px-2 text-right">${formatRp(om)}</td><td data-owner-only class="py-2 px-2 text-right text-emerald-700 font-bold">${formatRp(pr)}</td></tr>`;
+      });
+      document.getElementById('ms-title').textContent = g.nama;
+      document.getElementById('ms-range').textContent = `Rentang dashboard: ${dashboardDateFrom} s/d ${dashboardDateTo}`;
+      document.getElementById('ms-body').innerHTML = rows.join('') + `<tr class="bg-coffee-50 font-extrabold"><td class="py-2 px-2.5">Total</td><td class="py-2 px-2 text-right">${tc}</td><td class="py-2 px-2 text-right">${formatRp(to)}</td><td data-owner-only class="py-2 px-2 text-right text-emerald-700">${formatRp(tp)}</td></tr>`;
+      document.getElementById('modal-menu-sales').classList.remove('hidden');
+    }
     function openDayDetail(dayStr) {
       const sales = (appState.sales || []).filter(s => s.tanggal === dayStr);
       let cup = 0, omzet = 0, hpp = 0;
@@ -7017,13 +7044,13 @@
       const dailyTotals = Array(dates.length).fill(0);
       let grandTotalCup = 0;
 
-      const productRows = appState.menus.map(menu => {
+      const productRows = menuGroups(false).map(menu => {
         let rowTotal = 0;
         const cells = dates.map((dayStr, idx) => {
           let qtyDay = 0;
           salesMonth.forEach(sl => {
             if (sl.tanggal === dayStr) (sl.details || []).forEach(det => {
-              if (det.kode_menu === menu.kode_menu) qtyDay += Number(det.qty_terjual);
+              if (menu.variants.some(v => v.kode_menu === det.kode_menu)) qtyDay += Number(det.qty_terjual);
             });
           });
           rowTotal += qtyDay;
@@ -7031,7 +7058,7 @@
           return `<td class="py-1.5 px-1.5 text-center border-b border-coffee-100 ${qtyDay > 0 ? 'font-extrabold text-coffee-900 bg-amber-50/80' : 'text-coffee-300'}">${qtyDay > 0 ? qtyDay : '·'}</td>`;
         });
         grandTotalCup += rowTotal;
-        return `<tr class="hover:bg-coffee-50/70"><td class="py-2 px-2.5 font-bold text-coffee-900 border-b border-coffee-100 sticky left-0 bg-white z-10 align-middle" style="width:150px;min-width:150px;max-width:150px;white-space:normal;overflow-wrap:anywhere">${menu.nama_menu}</td>${cells.join('')}<td class="py-2 px-2 text-right font-extrabold text-coffee-900 border-b border-coffee-100 bg-coffee-50 whitespace-nowrap" style="width:78px;min-width:78px">${rowTotal} Cup</td></tr>`;
+        return `<tr class="hover:bg-coffee-50/70"><td data-key="${escHtml(menu.key)}" onclick="openMenuSalesDetail(this.dataset.key)" title="Lihat rincian per varian" class="py-2 px-2.5 font-bold text-coffee-900 border-b border-coffee-100 sticky left-0 bg-white z-10 align-middle cursor-pointer hover:text-gold-600 underline decoration-dotted" style="width:150px;min-width:150px;max-width:150px;white-space:normal;overflow-wrap:anywhere">${escHtml(menu.nama)}${menu.variants.length > 1 ? ` <span class="text-[9px] font-semibold text-coffee-500">(${menu.variants.length} varian)</span>` : ''}</td>${cells.join('')}<td class="py-2 px-2 text-right font-extrabold text-coffee-900 border-b border-coffee-100 bg-coffee-50 whitespace-nowrap" style="width:78px;min-width:78px">${rowTotal} Cup</td></tr>`;
       }).join('');
 
       const totalCells = dailyTotals.map(tot => `<td class="py-2 px-1.5 text-center font-extrabold text-coffee-950 bg-coffee-100">${tot}</td>`).join('');
