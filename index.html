@@ -1035,7 +1035,10 @@
               <div id="hpp-inlist-fields" class="space-y-2.5">
                 <div>
                   <label class="block text-xs font-semibold text-coffee-700 mb-1">Pilih Barang</label>
-                  <select id="exp-hpp-kode" onchange="updateExpHppUnitInfo()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-white"></select>
+                  <input type="text" id="exp-hpp-search" list="exp-hpp-datalist" autocomplete="off" oninput="pickHppItemFromSearch()" onchange="pickHppItemFromSearch()" placeholder="Ketik nama/kode barang, atau klik untuk melihat daftar…" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-white" />
+                  <datalist id="exp-hpp-datalist"></datalist>
+                  <p id="exp-hpp-search-info" class="text-[11px] text-coffee-500 mt-1"></p>
+                  <select id="exp-hpp-kode" onchange="updateExpHppUnitInfo()" class="hidden"></select>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
@@ -1089,7 +1092,7 @@
             </button>
             <div id="hpp-draft-list" class="space-y-1.5"></div>
 
-            <input type="text" id="exp-hpp-nota" required placeholder="No. Nota / Nama Toko (wajib)" class="w-full px-3 py-2 text-xs rounded-xl border border-coffee-200 bg-coffee-50" />
+            <input type="text" id="exp-hpp-nota" placeholder="No. Nota / Nama Toko (opsional)" class="w-full px-3 py-2 text-xs rounded-xl border border-coffee-200 bg-coffee-50" />
 
             <button type="submit" class="touch-btn w-full py-3 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-xs shadow transition">
               🔍 Review &amp; Simpan Belanja HPP
@@ -5243,14 +5246,28 @@
       }
       return { nama: l.name, detail: l.qtyText, total: l.total };
     }
+    function hppItemLabel(i) { return `${i.kode_item} — ${i.nama_item} (${i.satuan_dasar} / ${i.satuan_besar})`; }
+    function resolveHppItem() {
+      const q = (document.getElementById('exp-hpp-search').value || '').trim().toLowerCase(); if (!q) return null;
+      const all = appState.items; const exact = all.find(i => hppItemLabel(i).toLowerCase() === q || i.kode_item.toLowerCase() === q || i.nama_item.toLowerCase() === q);
+      if (exact) return exact;
+      const m = all.filter(i => hppItemLabel(i).toLowerCase().includes(q)); return m.length === 1 ? m[0] : null;
+    }
+    function pickHppItemFromSearch() {
+      const itm = resolveHppItem(), info = document.getElementById('exp-hpp-search-info');
+      if (itm) { document.getElementById('exp-hpp-kode').value = itm.kode_item; updateExpHppUnitInfo(); if (info) info.textContent = '✓ ' + itm.nama_item; }
+      else if (info) { const q = document.getElementById('exp-hpp-search').value.trim(); info.textContent = q ? 'Pilih salah satu dari daftar yang muncul.' : ''; }
+    }
     function addHppLine() {
       let line;
       if (hppItemInList) {
-        const kode = document.getElementById('exp-hpp-kode').value, unitMode = document.getElementById('exp-hpp-unit-mode').value;
+        const found = resolveHppItem(); const kode = found ? found.kode_item : '';
+        const unitMode = document.getElementById('exp-hpp-unit-mode').value;
         const qty = Number(document.getElementById('exp-hpp-qty').value), total = Number(document.getElementById('exp-hpp-total').value);
-        if (!appState.items.some(i => i.kode_item === kode) || !(qty > 0) || !(total > 0)) { showToast('Pilih barang, lalu isi qty dan total harga beli.', 'error'); return false; }
+        if (!appState.items.some(i => i.kode_item === kode) || !(qty > 0) || !(total > 0)) { showToast('Pilih barang dari daftar (boleh diketik), lalu isi qty dan total harga beli.', 'error'); return false; }
         line = { type: 'list', kode, unitMode, qty, total, updatePrice: document.getElementById('exp-hpp-update-price').checked };
         document.getElementById('exp-hpp-qty').value = ''; document.getElementById('exp-hpp-total').value = '';
+        document.getElementById('exp-hpp-search').value = ''; pickHppItemFromSearch();
       } else {
         const name = document.getElementById('exp-hpp-custom-name').value.trim(), qtyText = document.getElementById('exp-hpp-custom-qty').value.trim();
         const total = Number(document.getElementById('exp-hpp-custom-total').value);
@@ -5293,18 +5310,17 @@
       const kanal = document.getElementById(isH ? 'exp-hpp-kanal' : 'exp-bop-kanal').value;
       const nota = isH ? document.getElementById('exp-hpp-nota').value.trim() : '';
       if (!tanggal || !kanal) return showToast('Tanggal dan kanal dana wajib diisi.', 'error');
-      if (isH && !nota) return showToast('No. Nota / Nama Toko wajib diisi.', 'error');
       if (!arr.length) return showToast('Tambahkan minimal 1 item ke daftar belanja.', 'error');
       reviewKind = kind;
       document.getElementById('er-title').textContent = isH ? 'Review Belanja HPP' : 'Review Belanja Operasional (BOP)';
-      document.getElementById('er-meta').innerHTML = `<span><b>Tanggal:</b> ${tanggal}</span><span><b>Kanal:</b> ${kanal === 'QRIS' ? 'QRIS / Transfer' : 'Kas Tunai'}</span>${isH ? `<span><b>Nota:</b> ${escHtml(nota)}</span>` : '<span></span>'}`;
+      document.getElementById('er-meta').innerHTML = `<span><b>Tanggal:</b> ${tanggal}</span><span><b>Kanal:</b> ${kanal === 'QRIS' ? 'QRIS / Transfer' : 'Kas Tunai'}</span>${isH ? `<span><b>Nota:</b> ${nota ? escHtml(nota) : '-'}</span>` : '<span></span>'}`;
       document.getElementById('er-body').innerHTML = arr.map((l, i) => { const x = info(l); return `<tr><td class="py-2 px-2.5 text-coffee-500">${i + 1}</td><td class="py-2 px-2"><b>${escHtml(x.nama)}</b><br><span class="text-coffee-600">${escHtml(x.detail)}</span></td><td class="py-2 px-2.5 text-right font-bold whitespace-nowrap">${formatRp(x.total)}</td></tr>`; }).join('');
       document.getElementById('er-total').textContent = formatRp(arr.reduce((t, l) => t + Number(l.total ?? l.nominal), 0));
       document.getElementById('modal-expense-review').classList.remove('hidden');
     }
     function submitExpenseHpp(e) {
       e.preventDefault();
-      const hasEntry = hppItemInList ? (document.getElementById('exp-hpp-qty').value || document.getElementById('exp-hpp-total').value)
+      const hasEntry = hppItemInList ? (document.getElementById('exp-hpp-search').value || document.getElementById('exp-hpp-qty').value || document.getElementById('exp-hpp-total').value)
         : (document.getElementById('exp-hpp-custom-name').value || document.getElementById('exp-hpp-custom-qty').value || document.getElementById('exp-hpp-custom-total').value);
       if (hasEntry && !addHppLine()) return;
       openExpenseReview('HPP');
@@ -5317,7 +5333,7 @@
       if (kind === 'HPP') {
         const tanggal = document.getElementById('exp-hpp-tanggal').value, kanal = document.getElementById('exp-hpp-kanal').value;
         const nota = document.getElementById('exp-hpp-nota').value.trim();
-        if (!hppDraft.length || !nota) return;
+        if (!hppDraft.length) return;
         hppDraft.forEach(l => {
           if (l.type === 'list') {
             const itm = appState.items.find(i => i.kode_item === l.kode); if (!itm) return;
@@ -5326,10 +5342,10 @@
             appState.purchases.unshift({ id: nid(), tanggal, no_nota: nota, kode_item: l.kode, qty_beli_besar: qtyBeliBesar, qty_masuk_dasar: qtyMasukDasar, total_harga_beli: l.total });
             if (l.updatePrice && qtyBeliBesar > 0) itm.harga_beli_batch = Math.round(l.total / qtyBeliBesar);
             appState.expenses.unshift({ id: nid(), tanggal, jenis: 'HPP', dompet: 'Dompet HPP', kanal, kategori: 'Belanja HPP (Daftar)', nominal: l.total,
-              keterangan: `${itm.nama_item} (+${qtyMasukDasar.toLocaleString('id-ID')} ${itm.satuan_dasar}) • ${nota}` });
+              keterangan: `${itm.nama_item} (+${qtyMasukDasar.toLocaleString('id-ID')} ${itm.satuan_dasar})${nota ? ' • ' + nota : ''}` });
           } else {
             appState.expenses.unshift({ id: nid(), tanggal, jenis: 'HPP', dompet: 'Dompet HPP', kanal, kategori: 'Belanja HPP (Non-Daftar)', nominal: l.total,
-              keterangan: `${l.name} (${l.qtyText}) • ${nota}` });
+              keterangan: `${l.name} (${l.qtyText})${nota ? ' • ' + nota : ''}` });
           }
           n++; total += l.total;
         });
@@ -7569,6 +7585,7 @@
           `<option value="${i.kode_item}">${i.kode_item} — ${i.nama_item} (${i.satuan_dasar} / ${i.satuan_besar})</option>`
         ).join('');
         if (prev && appState.items.some(i => i.kode_item === prev)) expKode.value = prev;
+        const dl = document.getElementById('exp-hpp-datalist'); if (dl) dl.innerHTML = appState.items.map(i => `<option value="${escHtml(hppItemLabel(i))}"></option>`).join('');
         updateExpHppUnitInfo();
       }
     }
