@@ -1035,8 +1035,11 @@
               <div id="hpp-inlist-fields" class="space-y-2.5">
                 <div>
                   <label class="block text-xs font-semibold text-coffee-700 mb-1">Pilih Barang</label>
-                  <input type="text" id="exp-hpp-search" list="exp-hpp-datalist" autocomplete="off" oninput="pickHppItemFromSearch()" onchange="pickHppItemFromSearch()" placeholder="Ketik nama/kode barang, atau klik untuk melihat daftar…" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-white" />
-                  <datalist id="exp-hpp-datalist"></datalist>
+                  <div id="exp-hpp-combo-wrap" class="relative">
+                    <input type="text" id="exp-hpp-search" autocomplete="off" oninput="renderHppCombo(true)" onfocus="renderHppCombo(false)" onclick="renderHppCombo(false)" onkeydown="hppComboKey(event)" placeholder="Ketik nama/kode barang, atau ketuk untuk melihat daftar…" style="padding-left:.75rem;padding-right:2.25rem" class="w-full py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-white" />
+                    <button type="button" tabindex="-1" onclick="toggleHppCombo()" style="position:absolute;right:0;top:0;bottom:0;width:2.25rem;min-height:0;height:auto;display:flex;align-items:center;justify-content:center" class="text-coffee-600" aria-label="Buka daftar">▾</button>
+                    <div id="exp-hpp-combo" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-coffee-300 rounded-xl shadow-lg"></div>
+                  </div>
                   <p id="exp-hpp-search-info" class="text-[11px] text-coffee-500 mt-1"></p>
                   <select id="exp-hpp-kode" onchange="updateExpHppUnitInfo()" class="hidden"></select>
                 </div>
@@ -5251,8 +5254,32 @@
       const q = (document.getElementById('exp-hpp-search').value || '').trim().toLowerCase(); if (!q) return null;
       const all = appState.items; const exact = all.find(i => hppItemLabel(i).toLowerCase() === q || i.kode_item.toLowerCase() === q || i.nama_item.toLowerCase() === q);
       if (exact) return exact;
-      const m = all.filter(i => hppItemLabel(i).toLowerCase().includes(q)); return m.length === 1 ? m[0] : null;
+      const m = hppMatches(q); return m.length === 1 ? m[0] : null;
     }
+    function hppMatches(q) {
+      const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+      return appState.items.filter(i => { const l = hppItemLabel(i).toLowerCase(); return toks.every(t => l.includes(t)); });
+    }
+    function renderHppCombo(filter) {
+      const box = document.getElementById('exp-hpp-combo'); if (!box) return;
+      const inp = document.getElementById('exp-hpp-search'), q = inp.value.trim();
+      const exact = appState.items.some(i => hppItemLabel(i) === q);
+      const list = (filter && q && !exact) ? hppMatches(q) : appState.items;
+      box.innerHTML = list.length ? list.map(i => `<button type="button" onmousedown="event.preventDefault()" onclick="selectHppItem('${i.kode_item}')" class="block w-full text-left px-3 py-2.5 text-xs font-semibold text-coffee-900 hover:bg-coffee-100 border-b border-coffee-100 last:border-0 min-h-0"><span class="text-coffee-500">${escHtml(i.kode_item)}</span> ${escHtml(i.nama_item)} <span class="text-coffee-500 font-normal">(${escHtml(i.satuan_dasar)} / ${escHtml(i.satuan_besar)})</span></button>`).join('')
+        : '<p class="px-3 py-3 text-xs text-coffee-500">Barang tidak ditemukan. Gunakan "Barang Baru / Non-Daftar" bila belum terdaftar.</p>';
+      box.classList.remove('hidden'); pickHppItemFromSearch();
+    }
+    function toggleHppCombo() { const box = document.getElementById('exp-hpp-combo'); if (box.classList.contains('hidden')) { document.getElementById('exp-hpp-search').focus(); renderHppCombo(false); } else box.classList.add('hidden'); }
+    function selectHppItem(kode) {
+      const i = appState.items.find(x => x.kode_item === kode); if (!i) return;
+      document.getElementById('exp-hpp-search').value = hppItemLabel(i);
+      document.getElementById('exp-hpp-combo').classList.add('hidden'); pickHppItemFromSearch();
+    }
+    function hppComboKey(e) {
+      if (e.key === 'Escape') document.getElementById('exp-hpp-combo').classList.add('hidden');
+      if (e.key === 'Enter') { const box = document.getElementById('exp-hpp-combo'); if (!box.classList.contains('hidden')) { const f = box.querySelector('button'); if (f) { e.preventDefault(); f.click(); } } }
+    }
+    document.addEventListener('click', e => { const w = document.getElementById('exp-hpp-combo-wrap'), c = document.getElementById('exp-hpp-combo'); if (w && c && !w.contains(e.target)) c.classList.add('hidden'); });
     function pickHppItemFromSearch() {
       const itm = resolveHppItem(), info = document.getElementById('exp-hpp-search-info');
       if (itm) { document.getElementById('exp-hpp-kode').value = itm.kode_item; updateExpHppUnitInfo(); if (info) info.textContent = '✓ ' + itm.nama_item; }
@@ -5267,7 +5294,7 @@
         if (!appState.items.some(i => i.kode_item === kode) || !(qty > 0) || !(total > 0)) { showToast('Pilih barang dari daftar (boleh diketik), lalu isi qty dan total harga beli.', 'error'); return false; }
         line = { type: 'list', kode, unitMode, qty, total, updatePrice: document.getElementById('exp-hpp-update-price').checked };
         document.getElementById('exp-hpp-qty').value = ''; document.getElementById('exp-hpp-total').value = '';
-        document.getElementById('exp-hpp-search').value = ''; pickHppItemFromSearch();
+        document.getElementById('exp-hpp-search').value = ''; document.getElementById('exp-hpp-combo').classList.add('hidden'); pickHppItemFromSearch();
       } else {
         const name = document.getElementById('exp-hpp-custom-name').value.trim(), qtyText = document.getElementById('exp-hpp-custom-qty').value.trim();
         const total = Number(document.getElementById('exp-hpp-custom-total').value);
@@ -7585,7 +7612,6 @@
           `<option value="${i.kode_item}">${i.kode_item} — ${i.nama_item} (${i.satuan_dasar} / ${i.satuan_besar})</option>`
         ).join('');
         if (prev && appState.items.some(i => i.kode_item === prev)) expKode.value = prev;
-        const dl = document.getElementById('exp-hpp-datalist'); if (dl) dl.innerHTML = appState.items.map(i => `<option value="${escHtml(hppItemLabel(i))}"></option>`).join('');
         updateExpHppUnitInfo();
       }
     }
