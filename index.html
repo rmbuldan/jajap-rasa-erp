@@ -417,6 +417,7 @@
                 <th class="py-2.5 px-3 font-bold">Tanggal</th>
                 <th class="py-2.5 px-3 font-bold">Rincian Menu</th>
                 <th class="py-2.5 px-3 font-bold">Metode</th>
+                <th class="py-2.5 px-3 font-bold">Diinput Oleh</th>
                 <th class="py-2.5 px-3 text-right font-bold">Cup</th>
                 <th class="py-2.5 px-3 text-right font-bold">Omzet</th>
                 <th data-ops-hide class="py-2.5 px-3 text-right font-bold">Laba Kotor</th>
@@ -2187,8 +2188,12 @@
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <h4 class="font-display font-bold text-sm text-coffee-900">Komposisi &amp; biaya per cup</h4>
-          <button type="button" id="md-btn-add" class="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-600 text-white font-bold text-[11px] min-h-0">+ Bahan</button>
+          <div class="flex gap-1.5" id="md-line-actions">
+            <button type="button" id="md-btn-editqty" onclick="startMdEdit()" class="px-3 py-1.5 rounded-lg bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-[11px] min-h-0">✏️ Edit</button>
+            <button type="button" id="md-btn-add" class="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-600 text-white font-bold text-[11px] min-h-0">+ Bahan</button>
+          </div>
         </div>
+        <p id="md-edit-hint" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mb-1.5">Mode edit gramasi: ubah angka Kebutuhan, lalu pilih cara menyimpannya di bawah tabel.</p>
         <div class="overflow-x-auto rounded-xl border border-coffee-200">
           <table class="w-full text-left text-xs min-w-[520px]">
             <thead><tr class="bg-coffee-100/80 text-coffee-800 border-b border-coffee-200">
@@ -2198,6 +2203,11 @@
             <tbody id="md-lines" class="divide-y divide-coffee-100"></tbody>
             <tfoot id="md-foot"></tfoot>
           </table>
+        </div>
+        <div id="md-edit-bar" class="hidden mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="saveMdEdit()" class="touch-btn py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs">💾 Simpan <span class="block font-normal text-[10px] opacity-90">HPP penjualan lama ikut berubah</span></button>
+          <button type="button" onclick="cancelMdEdit()" class="touch-btn py-2.5 rounded-xl bg-white border border-coffee-300 text-coffee-900 font-bold text-xs">Batal</button>
+          <button type="button" onclick="updateMdEdit()" class="touch-btn py-2.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-white font-bold text-xs">🔄 Update untuk HPP berikutnya <span class="block font-normal text-[10px] opacity-90">hanya penjualan setelah ini</span></button>
         </div>
       </div>
       <div>
@@ -2587,7 +2597,7 @@
   </div>
 
   <!-- Modal 4: Tambah / Edit Menu -->
-  <div id="modal-menu" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+  <div id="modal-menu" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl border border-coffee-200 my-auto">
       <div class="flex items-center justify-between border-b border-coffee-100 pb-3">
         <h3 id="modal-menu-title" class="font-display font-bold text-base text-coffee-900">Tambah Menu Baru</h3>
@@ -2602,7 +2612,7 @@
           </div>
           <div class="col-span-2">
             <label class="block font-semibold text-coffee-700 mb-1">Nama Menu</label>
-            <input type="text" id="menu-form-nama" required placeholder="Misal: Kopi Susu Caramel" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
+            <input type="text" id="menu-form-nama" required placeholder="Misal: Kopi Susu Caramel (berlaku untuk semua varian)" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -2659,7 +2669,7 @@
   </div>
 
   <!-- Modal 5: Tambah / Edit Komponen Resep -->
-  <div id="modal-recipe-line" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modal-recipe-line" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border border-coffee-200">
       <div class="flex items-center justify-between border-b border-coffee-100 pb-3">
         <h3 id="modal-rline-title" class="font-display font-bold text-base text-coffee-900">Tambah Komponen Resep</h3>
@@ -3025,6 +3035,7 @@
         investments: [],
         cashTransfers: [],
         walletTransfers: [],
+        recipeHistory: [],
         employees: [],
         dailyReports: [],
         fixedCostBillSkips: [],
@@ -3152,7 +3163,7 @@
       items:['kode_item'], menus:['kode_menu'], premixRecipes:['kode_premix','kode_bahan'], menuRecipes:['kode_menu','kode_item'],
       premixBatches:['id_batch'], premixBatchDetails:['id_batch','kode_bahan'], purchases:['id'], sales:['id_transaksi'],
       wasteLogs:['id'], stockOpnames:['id'], attendance:['id'], expenses:['id'], investments:['id'], cashTransfers:['id'],
-      walletTransfers:['id'], fixedCosts:['id'], fixedCostBills:['id'], assets:['kode_aset'], employees:['id'], dailyReports:['id']
+      walletTransfers:['id'], recipeHistory:['id'], fixedCosts:['id'], fixedCostBills:['id'], assets:['kode_aset'], employees:['id'], dailyReports:['id']
     };
     function mergeThreeWay(base, local, remote) {
       base = base || {}; local = local || {}; remote = remote || {};
@@ -3300,7 +3311,7 @@
         settings: { ...defaults.settings, ...((remoteState || {}).settings || {}) },
         walletInitial: { ...defaults.walletInitial, ...((remoteState || {}).walletInitial || {}) }
       };
-      const arrayKeys = ['items','premixRecipes','menus','menuRecipes','premixBatches','premixBatchDetails','purchases','sales','wasteLogs','stockOpnames','attendance','expenses','investments','cashTransfers','walletTransfers','fixedCostBills','fixedCosts','assets','employees','dailyReports'];
+      const arrayKeys = ['items','premixRecipes','menus','menuRecipes','premixBatches','premixBatchDetails','purchases','sales','wasteLogs','stockOpnames','attendance','expenses','investments','cashTransfers','walletTransfers','fixedCostBills','fixedCosts','assets','employees','dailyReports','recipeHistory'];
       arrayKeys.forEach(key => {
         if (!Array.isArray(remoteState?.[key])) merged[key] = defaults[key] || [];
       });
@@ -3466,10 +3477,15 @@
     }
     function addVariantFromDetail() {
       const g = menuGroupOf(menuDetailCode); if (!g) return;
-      closeModal('modal-menu-detail');
       openMenuModal(null, { indukKey: g.key, copyFrom: menuDetailCode });
     }
 
+    // Resep yang berlaku pada tanggal penjualan: bila ada riwayat "Update HPP berikutnya", penjualan sebelum tanggal update memakai resep lama.
+    function recipeLineAt(kodeMenu, kodeItem, tanggal) {
+      const hist = (appState.recipeHistory || []).filter(h => h.kode_menu === kodeMenu && tanggal && tanggal < h.sampai).sort((a, b) => a.sampai.localeCompare(b.sampai))[0];
+      if (hist) return (hist.lines || []).find(l => l.kode_item === kodeItem) || null;
+      return appState.menuRecipes.find(r => r.kode_menu === kodeMenu && r.kode_item === kodeItem) || null;
+    }
     function getMenuHpp(kodeMenu) {
       const comps = appState.menuRecipes.filter(r => r.kode_menu === kodeMenu);
       return comps.reduce((sum, c) => sum + (Number(c.qty_dasar) * getUnitPrice(c.kode_item)), 0);
@@ -3499,7 +3515,7 @@
       let keluarJual = 0;
       appState.sales.filter(sale => matchMonth(sale.tanggal)).forEach(sale => {
         (sale.details || []).forEach(det => {
-          const line = appState.menuRecipes.find(r => r.kode_menu === det.kode_menu && r.kode_item === item.kode_item);
+          const line = recipeLineAt(det.kode_menu, item.kode_item, sale.tanggal);
           if (line) keluarJual += Number(det.qty_terjual) * Number(line.qty_dasar);
         });
       });
@@ -4018,6 +4034,7 @@
         tanggal,
         metode_bayar: paymentMethod,
         catatan,
+        diinput_oleh: (currentProfile.nama || currentProfile.login_id || 'Lokal'),
         details: cart.map(c => ({
           kode_menu: c.kode_menu,
           nama_menu: c.nama_menu,
@@ -4087,7 +4104,7 @@
       }
 
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-5 text-center text-coffee-500">Belum ada transaksi penjualan ${pjMode === 'day' ? 'pada ' + day : 'pada ' + activeMonth}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-5 text-center text-coffee-500">Belum ada transaksi penjualan ${pjMode === 'day' ? 'pada ' + day : 'pada ' + activeMonth}.</td></tr>`;
         return;
       }
 
@@ -4107,6 +4124,7 @@
             <td class="py-2.5 px-3 whitespace-nowrap">
               <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${s.metode_bayar === 'QRIS' ? 'bg-sky-100 text-sky-900' : 'bg-emerald-100 text-emerald-900'}">${s.metode_bayar}</span>
             </td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-coffee-800">${s.diinput_oleh ? escHtml(s.diinput_oleh) : '<span class="text-coffee-400">-</span>'}</td>
             <td class="py-2.5 px-3 text-right font-bold">${totalCup}</td>
             <td class="py-2.5 px-3 text-right font-extrabold text-coffee-900">${formatRp(omzet)}</td>
             <td data-ops-hide class="py-2.5 px-3 text-right font-bold text-emerald-700">${formatRp(laba)}</td>
@@ -4211,7 +4229,7 @@
                   <p class="text-xs font-extrabold text-gold-600">Jual: ${formatRp(menu.harga_jual)}</p>
                 </div>
                 ${chips}
-                <button type="button" onclick="openMenuModal('${menu.kode_menu}')" class="px-2.5 py-1 rounded-lg bg-coffee-100 hover:bg-coffee-200 text-coffee-900 text-[11px] font-bold min-h-0 shrink-0 self-start">
+                <button type="button" data-owner-only onclick="openMenuDetail('${menu.kode_menu}')" class="px-2.5 py-1 rounded-lg bg-coffee-100 hover:bg-coffee-200 text-coffee-900 text-[11px] font-bold min-h-0 shrink-0 self-start">
                   ✏️ Edit
                 </button>
               </div>
@@ -4444,12 +4462,14 @@
       const indukSel = document.getElementById('menu-form-induk').value;
       const induk = indukSel || kode;
       const grp = indukSel ? menuGroups(false).find(g => g.key === indukSel) : null;
-      if (grp) nama = grp.nama;
+      const curM = mode === 'edit' ? (appState.menus || []).find(m => m.kode_menu === kode) : null;
+      if (grp && !(curM && menuGroupKey(curM) === indukSel)) nama = grp.nama;
       const clash = (appState.menus || []).find(m => m.kode_menu !== kode && menuGroupKey(m) === induk && (m.suhu || '') === suhu && (m.ukuran || '').toLowerCase() === ukuran.toLowerCase());
       if (indukSel && clash) { showToast(`Varian ${[suhu, ukuran].filter(Boolean).join(' ')} sudah ada di menu ini.`, 'error'); return; }
 
       if (mode === 'add') {
         appState.menus.push({ kode_menu: kode, nama_menu: nama, ukuran, suhu, induk, harga_jual: harga, aktif });
+        if (!document.getElementById('modal-menu-detail').classList.contains('hidden')) menuDetailCode = kode;
 
         if (menuCopyFrom && document.getElementById('menu-auto-pack').checked) {
           appState.menuRecipes.filter(r => r.kode_menu === menuCopyFrom).forEach(r => appState.menuRecipes.push({ kode_menu: kode, kode_item: r.kode_item, qty_dasar: r.qty_dasar }));
@@ -4476,6 +4496,8 @@
           appState.menus[idx] = { ...appState.menus[idx], nama_menu: nama, ukuran, suhu, induk, harga_jual: harga, aktif };
           // Nama dipakai bersama seluruh varian dalam satu menu.
           appState.menus.forEach(m => { if (menuGroupKey(m) === induk) m.nama_menu = nama; });
+          const codesInGroup = appState.menus.filter(m => menuGroupKey(m) === induk).map(m => m.kode_menu);
+          (appState.sales || []).forEach(sl => (sl.details || []).forEach(d => { if (codesInGroup.includes(d.kode_menu)) d.nama_menu = nama; }));
           if (oldKey !== induk) variantSel.recipe[induk] = kode;
         }
         showToast(`Menu "${nama}" diperbarui!`);
@@ -7658,6 +7680,7 @@
       renderSdmSection();
       if (typeof renderTeamViews === 'function') renderTeamViews();
       renderWasteSection();
+      refreshMenuDetailIfOpen();
       renderExpenseDrafts();
       renderRndSection();
       renderModalHistory();
@@ -8466,8 +8489,79 @@
       document.getElementById('md-mode-month').className = 'px-3 py-1.5 rounded-lg font-bold min-h-0 ' + (menuChartMode === 'month' ? on : off);
     }
     function setMenuChartMode(m) { menuChartMode = m; renderMenuChart(); }
+    // ===== Edit gramasi langsung di popup detail menu =====
+    let mdEdit = { on: false, kode: '' };
+    function refreshMenuDetailIfOpen() {
+      const el = document.getElementById('modal-menu-detail'); if (!el || el.classList.contains('hidden')) return;
+      if (!(appState.menus || []).some(m => m.kode_menu === menuDetailCode)) { mdEdit = { on: false, kode: '' }; el.classList.add('hidden'); return; }
+      openMenuDetail(menuDetailCode);
+    }
+    function startMdEdit() { mdEdit = { on: true, kode: menuDetailCode }; openMenuDetail(menuDetailCode); }
+    function cancelMdEdit() { mdEdit = { on: false, kode: '' }; openMenuDetail(menuDetailCode); }
+    function mdEditInputs() { return [...document.querySelectorAll('#md-lines input[data-md-item]')]; }
+    function mdEditPreview() {
+      const inputs = mdEditInputs(); let total = 0;
+      inputs.forEach(i => { total += (Number(i.value) || 0) * Number(i.dataset.mdHs); });
+      inputs.forEach(i => {
+        const biaya = (Number(i.value) || 0) * Number(i.dataset.mdHs), tr = i.closest('tr');
+        tr.querySelector('[data-md-biaya]').textContent = formatRp(biaya);
+        tr.querySelector('[data-md-pct]').textContent = total > 0 ? (biaya / total * 100).toFixed(0) + '%' : '-';
+      });
+      const f = document.getElementById('md-foot-hpp'); if (f) f.textContent = formatRp(total);
+    }
+    function mdEditCollect() {
+      const out = [];
+      for (const i of mdEditInputs()) {
+        const q = Number(i.value);
+        if (!(q > 0)) { showToast('Semua gramasi wajib diisi dan lebih dari 0.', 'error'); return null; }
+        out.push({ kode_item: i.dataset.mdItem, qty: q });
+      }
+      return out;
+    }
+    function applyMdQty(kode, rows) {
+      rows.forEach(r => { const line = appState.menuRecipes.find(x => x.kode_menu === kode && x.kode_item === r.kode_item); if (line) line.qty_dasar = r.qty; });
+    }
+    // Simpan: resep diganti dan HPP seluruh penjualan lama menu ini ikut dihitung ulang.
+    function saveMdEdit() {
+      const rows = mdEditCollect(); if (!rows) return;
+      const kode = menuDetailCode;
+      applyMdQty(kode, rows);
+      appState.recipeHistory = (appState.recipeHistory || []).filter(h => h.kode_menu !== kode);
+      const hppBaru = getMenuHpp(kode);
+      (appState.sales || []).forEach(sl => (sl.details || []).forEach(d => { if (d.kode_menu === kode) d.hpp_satuan = hppBaru; }));
+      mdEdit = { on: false, kode: '' };
+      saveLocalState(); refreshAllViews(); openMenuDetail(kode);
+      showToast('Resep disimpan. HPP penjualan sebelumnya ikut dihitung ulang.');
+    }
+    // Update: resep baru hanya untuk penjualan mulai hari ini; penjualan lama tetap memakai HPP & resep lama.
+    async function updateMdEdit() {
+      const rows = mdEditCollect(); if (!rows) return;
+      const kode = menuDetailCode;
+      const ok = await askYesNo('Perubahan hanya berlaku untuk penjualan mulai hari ini (' + TODAY_STR + '). Penjualan sebelumnya tetap memakai HPP dan resep lama. Lanjutkan?', 'Update untuk HPP berikutnya');
+      if (!ok) return;
+      const oldLines = appState.menuRecipes.filter(r => r.kode_menu === kode).map(r => ({ kode_item: r.kode_item, qty_dasar: Number(r.qty_dasar) }));
+      appState.recipeHistory = appState.recipeHistory || [];
+      appState.recipeHistory.push({ id: Date.now(), kode_menu: kode, sampai: TODAY_STR, lines: oldLines });
+      applyMdQty(kode, rows);
+      mdEdit = { on: false, kode: '' };
+      saveLocalState(); refreshAllViews(); openMenuDetail(kode);
+      showToast('Resep diperbarui untuk penjualan berikutnya. Penjualan lama tidak berubah.');
+    }
+    let yesNoResolver = null;
+    function askYesNo(text, title) {
+      return new Promise(resolve => {
+        if (yesNoResolver) yesNoResolver(false);
+        yesNoResolver = resolve;
+        document.getElementById('yn-title').textContent = title || 'Konfirmasi';
+        document.getElementById('yn-text').textContent = text;
+        document.getElementById('modal-yesno').classList.remove('hidden');
+      });
+    }
+    function resolveYesNo(v) { document.getElementById('modal-yesno').classList.add('hidden'); const r = yesNoResolver; yesNoResolver = null; if (r) r(v); }
+
     function openMenuDetail(kode) {
       const menu = (appState.menus || []).find(m => m.kode_menu === kode); if (!menu) return;
+      if (mdEdit.on && mdEdit.kode !== kode) mdEdit = { on: false, kode: '' };
       menuDetailCode = kode;
       const comps = (appState.menuRecipes || []).filter(r => r.kode_menu === kode);
       const hpp = getMenuHpp(kode), jual = Number(menu.harga_jual || 0), laba = jual - hpp;
@@ -8481,20 +8575,29 @@
       document.getElementById('md-variants').innerHTML = grp.variants.map(v => `<button type="button" onclick="openMenuDetail('${v.kode_menu}')" class="px-3 py-1.5 rounded-xl border text-[11px] font-bold min-h-0 ${v.kode_menu === kode ? 'bg-coffee-800 text-white border-coffee-800' : 'bg-white text-coffee-800 border-coffee-300 hover:bg-coffee-100'} ${v.aktif === false ? 'opacity-60' : ''}">${escHtml(variantLabel(v))} · ${formatRp(v.harga_jual)}</button>`).join('');
       document.getElementById('md-var-actions').classList.toggle('hidden', !canEdit);
       document.getElementById('md-btn-delvar').classList.toggle('hidden', grp.variants.length < 2 && false);
-      document.getElementById('md-btn-edit').onclick = () => { closeModal('modal-menu-detail'); openMenuModal(kode); };
-      document.getElementById('md-btn-add').onclick = () => { closeModal('modal-menu-detail'); openRecipeLineModal('menu', kode); };
+      document.getElementById('md-btn-edit').onclick = () => { openMenuModal(kode); };
+      document.getElementById('md-btn-add').onclick = () => { openRecipeLineModal('menu', kode); };
       const card = (t, v, cls = '') => `<div class="bg-coffee-50 rounded-xl p-2.5 border border-coffee-100"><p class="text-[10px] text-coffee-600">${t}</p><p class="font-extrabold ${cls}">${v}</p></div>`;
       const sold = menuSalesSeries(kode, 'month').points.reduce((t, p) => t + p.v, 0);
       document.getElementById('md-stats').innerHTML = card('Harga jual', formatRp(jual), 'text-gold-600') + card('HPP / cup', formatRp(hpp)) +
         card('Laba / cup', formatRp(laba), laba >= 0 ? 'text-emerald-700' : 'text-red-700') + card('Margin', jual > 0 ? (laba / jual * 100).toFixed(1) + '%' : '-') + card('Terjual 12 bln', fmtNum(sold) + ' cup');
+      const editing = mdEdit.on && mdEdit.kode === kode;
+      if (!editing) mdEdit = { on: false, kode: '' };
+      document.getElementById('md-btn-editqty').classList.toggle('hidden', !canEdit || editing);
+      document.getElementById('md-btn-add').classList.toggle('hidden', !canEdit || editing);
+      document.getElementById('md-edit-bar').classList.toggle('hidden', !editing);
+      document.getElementById('md-edit-hint').classList.toggle('hidden', !editing);
       document.getElementById('md-lines').innerHTML = comps.length ? comps.map(c => {
         const itm = (appState.items || []).find(i => i.kode_item === c.kode_item);
         const hs = getUnitPrice(c.kode_item), biaya = Number(c.qty_dasar) * hs;
-        return `<tr><td class="py-1.5 px-2.5 font-semibold text-coffee-900">${escHtml(itm ? itm.nama_item : c.kode_item)}</td><td class="py-1.5 px-2 text-right font-bold">${fmtNum(c.qty_dasar)}</td><td class="py-1.5 px-2 text-coffee-700">${itm ? escHtml(itm.satuan_dasar) : '-'}</td>
-          <td class="py-1.5 px-2 text-right">${formatRp(hs)}</td><td class="py-1.5 px-2 text-right font-bold text-amber-900">${formatRp(biaya)}</td><td class="py-1.5 px-2 text-right text-coffee-600">${hpp > 0 ? (biaya / hpp * 100).toFixed(0) + '%' : '-'}</td>
-          <td class="py-1.5 px-2 text-center">${canEdit ? `<button type="button" onclick="closeModal('modal-menu-detail');openRecipeLineModal('menu','${kode}','${c.kode_item}')" class="text-sky-700 font-bold min-h-0">✏️</button>` : '-'}</td></tr>`;
+        const qtyCell = editing
+          ? `<input type="number" step="0.01" min="0.01" value="${Number(c.qty_dasar)}" data-md-item="${escHtml(c.kode_item)}" data-md-hs="${hs}" oninput="mdEditPreview()" class="w-24 px-2 py-1 text-right font-bold rounded-lg border border-gold-500 bg-amber-50" />`
+          : fmtNum(c.qty_dasar);
+        return `<tr><td class="py-1.5 px-2.5 font-semibold text-coffee-900">${escHtml(itm ? itm.nama_item : c.kode_item)}</td><td class="py-1.5 px-2 text-right font-bold">${qtyCell}</td><td class="py-1.5 px-2 text-coffee-700">${itm ? escHtml(itm.satuan_dasar) : '-'}</td>
+          <td class="py-1.5 px-2 text-right">${formatRp(hs)}</td><td data-md-biaya class="py-1.5 px-2 text-right font-bold text-amber-900">${formatRp(biaya)}</td><td data-md-pct class="py-1.5 px-2 text-right text-coffee-600">${hpp > 0 ? (biaya / hpp * 100).toFixed(0) + '%' : '-'}</td>
+          <td class="py-1.5 px-2 text-center">${canEdit && !editing ? `<button type="button" onclick="openRecipeLineModal('menu','${kode}','${c.kode_item}')" class="text-sky-700 font-bold min-h-0">✏️</button>` : '-'}</td></tr>`;
       }).join('') : '<tr><td colspan="7" class="py-3 text-center text-coffee-500">Belum ada komponen resep</td></tr>';
-      document.getElementById('md-foot').innerHTML = `<tr class="border-t-2 border-coffee-300 bg-coffee-50 font-extrabold"><td class="py-2 px-2.5" colspan="4">Total HPP per cup</td><td class="py-2 px-2 text-right">${formatRp(hpp)}</td><td class="py-2 px-2 text-right">100%</td><td></td></tr>`;
+      document.getElementById('md-foot').innerHTML = `<tr class="border-t-2 border-coffee-300 bg-coffee-50 font-extrabold"><td class="py-2 px-2.5" colspan="4">Total HPP per cup</td><td id="md-foot-hpp" class="py-2 px-2 text-right">${formatRp(hpp)}</td><td class="py-2 px-2 text-right">100%</td><td></td></tr>`;
       menuChartMode = 'day'; renderMenuChart();
       document.getElementById('modal-menu-detail').classList.remove('hidden');
     }
@@ -8529,6 +8632,16 @@
       const b = document.getElementById('btn-install'); if (b) b.classList.add('hidden');
     }
   </script>
+  <div id="modal-yesno" class="hidden fixed inset-0 z-[210] bg-black/60 p-4 flex items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-coffee-200 shadow-2xl p-5 space-y-3">
+      <h3 id="yn-title" class="font-display font-bold text-base text-coffee-900">Konfirmasi</h3>
+      <p id="yn-text" class="text-sm text-coffee-800"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="resolveYesNo(false)" class="touch-btn flex-1 py-2.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-sm">Batal</button>
+        <button type="button" onclick="resolveYesNo(true)" class="touch-btn flex-1 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-sm">Ya</button>
+      </div>
+    </div>
+  </div>
   <!-- KONFIRMASI HAPUS (wajib password) -->
   <div id="modal-delete-confirm" class="hidden fixed inset-0 z-[200] bg-black/60 p-4 flex items-center justify-center" onclick="if(event.target===this)resolveDeleteConfirm(false)">
     <div class="w-full max-w-md bg-white rounded-2xl border border-red-200 shadow-2xl p-5 space-y-3">
