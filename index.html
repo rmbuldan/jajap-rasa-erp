@@ -985,6 +985,7 @@
             <p id="wallet-kas-real" class="font-display font-extrabold text-2xl sm:text-3xl text-white mt-1.5">Rp0</p>
             <p class="text-[11px] text-coffee-200 mt-1">Total uang riil yang tersedia di laci kasir dan rekening bank.</p>
             <p id="wallet-kas-warn" class="hidden text-[11px] font-bold text-rose-300 mt-1.5"></p>
+            <div id="wallet-kas-recon" class="mt-2.5 rounded-xl bg-coffee-900/60 border border-coffee-600/50 p-2.5 text-[10px] text-coffee-100 space-y-0.5"></div>
           </div>
           <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-coffee-600/80 text-xs">
             <div class="bg-coffee-900/70 rounded-xl p-2.5 border border-coffee-600/50">
@@ -1018,7 +1019,7 @@
               </div>
               <p id="wallet-ops" class="font-display font-extrabold text-xl text-amber-900 mt-1">Rp0</p>
             </div>
-            <p class="text-[11px] text-amber-800 mt-2">Disisihkan dari laba kotor setiap bulan (dibatasi biaya tetap N bulan). Dipakai menutup kekurangan gaji &amp; biaya tetap.</p>
+            <p id="wallet-ops-cap" class="text-[11px] text-amber-800 mt-2">Disisihkan dari laba kotor setiap bulan (dibatasi biaya tetap N bulan). Dipakai menutup kekurangan gaji &amp; biaya tetap.</p>
           </div>
 
           <div role="button" tabindex="0" onclick="openWalletDetail('gross')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWalletDetail('gross')}" class="cursor-pointer hover:shadow-md transition bg-orange-50/80 rounded-2xl border border-orange-200 p-4 shadow-sm flex flex-col justify-between">
@@ -5812,7 +5813,10 @@
       const st = appState.settings || {}, w = appState.walletInitial || {};
       const pct = Math.max(0, Math.min(100, Number(st.cadangan_laba_kotor_pct ?? 15)));
       const capMonths = Math.max(0, Number(st.cadangan_batas_bulan ?? 1));
-      let reserve = 0, deficit = 0, profitTotal = 0, allocTotal = 0, coverTotal = 0;
+      let reserve = 0, earmarked = 0, deficit = 0, profitTotal = 0, allocTotal = 0, coverTotal = 0;
+      const expsAll = appState.expenses || [];
+      let lkRun = Number(w.gross || 0) - expsAll.filter(e => e.jenis === 'PENGEMBALIAN_MODAL' && e.dompet === 'Dompet Laba Kotor').reduce((a, e) => a + Number(e.nominal || 0), 0);
+      let loopFromLK = 0, loopFromRes = 0, loopOver = 0;
       const rows = financeMonths().map(m => {
         const x = financeMonthInputs(m);
         const cap = capMonths > 0 && (x.fixed + x.payroll) > 0 ? capMonths * (x.fixed + x.payroll) : Infinity;
@@ -5824,8 +5828,14 @@
         const net = avail - x.biaya - deficitPrev;
         let cover = 0, profit = 0;
         if (net >= 0) { profit = net; deficit = 0; }
-        else { cover = Math.min(reserve, -net); reserve -= cover; deficit = -net - cover; }
+        else { cover = Math.min(Math.max(0, reserve - earmarked), -net); earmarked += cover; deficit = -net - cover; }
         profitTotal += profit; allocTotal += alloc; coverTotal += cover;
+        // arus uang bulan ini: laba kotor masuk, lalu gaji/BOP yang dibayar bulan ini keluar (Laba Kotor dulu, lalu Cadangan)
+        lkRun += x.lk - alloc;
+        const paidM = expsAll.filter(e => (e.jenis === 'GAJI' || e.jenis === 'BOP') && (e.tanggal || '').startsWith(m)).reduce((a, e) => a + Number(e.nominal || 0), 0);
+        const dLK = Math.min(paidM, Math.max(0, lkRun)); lkRun -= dLK;
+        const dRes = Math.min(paidM - dLK, reserve); reserve -= dRes; earmarked = Math.min(earmarked, reserve);
+        loopFromLK += dLK; loopFromRes += dRes; loopOver += paidM - dLK - dRes;
         return { ...x, alloc, avail, deficitPrev, net, cover, profit, deficitEnd: deficit, reserveEnd: reserve, cap };
       });
       const inv = (appState.investments || []), exps = (appState.expenses || []), wt = appState.walletTransfers || [];
@@ -5835,16 +5845,25 @@
       const hppAll = sales.reduce((a, sl) => a + (sl.details || []).reduce((b, d) => b + Number(d.qty_terjual || 0) * Number(d.hpp_satuan || 0), 0), 0);
       const kembali = d => sum(exps, e => e.jenis === 'PENGEMBALIAN_MODAL' && e.dompet === d);
       const modalTambahan = Number(w.net || 0) + sum(inv, i => i.dompet === 'Dompet Bersih');
+      // Dompet berkurang saat uang benar-benar keluar: gaji/BOP yang sudah dibayar diambil dari Laba Kotor dulu, baru dari Cadangan.
+      const paidCosts = sum(exps, e => e.jenis === 'GAJI' || e.jenis === 'BOP');
+      const initRes = Number(w.ops || 0) + sum(inv, i => i.dompet === 'Dompet Operasional');
+      const fromInit = Math.min(loopOver, initRes);           // sisa pembayaran diambil dari saldo awal/investasi cadangan
+      const overdraw = loopOver - fromInit;                    // masih kurang: berarti memakai uang pos lain
+      const fromLK = loopFromLK, fromRes = loopFromRes + fromInit;
+      const reserveFinal = reserve, earmarkedLeft = Math.max(0, Math.min(earmarked, reserve));
+      const lkPool = Number(w.gross || 0) + gp - allocTotal - kembali('Dompet Laba Kotor');
+      const resPool = initRes + reserve + loopFromRes;        // total masuk ke cadangan (sebelum dipakai)
       const base = {
         'Dompet HPP': Number(w.hpp || 0) + hppAll + sum(inv, i => i.dompet === 'Dompet HPP') - sum(exps, e => e.jenis === 'HPP') - kembali('Dompet HPP'),
-        'Dompet Operasional': Number(w.ops || 0) + sum(inv, i => i.dompet === 'Dompet Operasional') + reserve,
-        'Dompet Laba Kotor': Number(w.gross || 0) + gp - allocTotal - kembali('Dompet Laba Kotor'),
+        'Dompet Operasional': initRes - fromInit + reserve,
+        'Dompet Laba Kotor': lkPool - fromLK - overdraw,
         'Dompet Bersih': modalTambahan + profitTotal - sum(exps, e => e.jenis === 'TARIK_BERSIH') - kembali('Dompet Bersih')
       };
       const preTransfer = { ...base };
       Object.keys(base).forEach(k => { base[k] += sum(wt, t => t.ke === k) - sum(wt, t => t.dari === k); });
       const cur = rows.find(r => r.m === CURRENT_MONTH) || null;
-      return { rows, cur, pct, capMonths, reserve, deficit, profitTotal, allocTotal, coverTotal, modalTambahan, wallets: base, preTransfer,
+      return { rows, cur, pct, capMonths, reserve: reserveFinal, earmarkedLeft, paidCosts, fromLK, fromRes, overdraw, deficit, profitTotal, allocTotal, coverTotal, modalTambahan, wallets: base, preTransfer,
         totalInvest: sum(inv, () => true), totalKembali: sum(exps, e => e.jenis === 'PENGEMBALIAN_MODAL') };
     }
     function getKasRealTotal() {
@@ -6170,18 +6189,17 @@
         title='Dompet Cadangan'; opening=Number(w.ops||0); balance=opening;
         invFor('Dompet Operasional').forEach(i=>{add(i.tanggal,'Investasi dana masuk',i.no_investasi||i.id,i.nominal,0);balance+=Number(i.nominal||0);});
         const E = computeFinanceEngine();
-        E.rows.forEach(r=>{
-          if (r.alloc) { add(r.m,`Alokasi cadangan ${E.pct}% dari laba kotor`,'ALOKASI-'+r.m,r.alloc,0); balance+=r.alloc; }
-          if (r.cover) { add(r.m,'Menutup kekurangan biaya bulan ini (gaji/biaya tetap)','TUTUP-'+r.m,0,r.cover); balance-=r.cover; }
-        });
-        formula=`Saldo awal + investasi + alokasi cadangan - dana yang dipakai menutup kekurangan biaya. Batas cadangan ${E.capMonths>0?E.capMonths+' bulan biaya tetap':'tidak dibatasi'}.`;
+        E.rows.forEach(r=>{ if (r.alloc) { add(r.m,`Alokasi cadangan ${E.pct}% dari laba kotor`,'ALOKASI-'+r.m,r.alloc,0); balance+=r.alloc; } });
+        if (E.fromRes) { add(TODAY_STR,'Dipakai membayar gaji/biaya (kekurangan dari Laba Kotor)','BAYAR-DARI-CADANGAN',0,E.fromRes); balance-=E.fromRes; }
+        formula=`Saldo awal + investasi + alokasi cadangan - dana yang benar-benar dipakai membayar gaji/biaya. Disiapkan menutup kekurangan biaya bulan ini: ${formatRp(E.earmarkedLeft)}. Batas cadangan ${E.capMonths>0?E.capMonths+' bulan biaya tetap':'tidak dibatasi'}.`;
       } else if (walletKey === 'gross') {
         title='Dompet Laba Kotor'; opening=Number(w.gross||0); balance=opening;
         sales.forEach(sl=>{const v=saleTotal(sl)-saleHpp(sl);add(sl.tanggal,'Laba kotor penjualan',sl.no_struk||sl.id,Math.max(0,v),Math.max(0,-v));balance+=v;});
         const E = computeFinanceEngine();
         E.rows.forEach(r=>{ if (r.alloc) { add(r.m,'Alokasi ke Dompet Cadangan','ALOKASI-'+r.m,0,r.alloc); balance-=r.alloc; } });
+        const payLK = E.fromLK + E.overdraw; if (payLK) { add(TODAY_STR,'Pembayaran gaji, biaya tetap & BOP yang sudah dibayar (diambil dari laba kotor dulu)','BAYAR-BIAYA',0,payLK); balance-=payLK; }
         expFor(ex=>ex.jenis==='PENGEMBALIAN_MODAL'&&ex.dompet==='Dompet Laba Kotor').forEach(ex=>{add(ex.tanggal,'Pengembalian modal owner',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
-        formula='Saldo awal + laba kotor penjualan - alokasi cadangan = saldo. Ini adalah kumpulan laba kotor SEBELUM dikurangi gaji & biaya tetap (lihat papan Pemenuhan Biaya).';
+        formula='Saldo awal + laba kotor penjualan - alokasi cadangan - gaji/biaya yang sudah dibayar = saldo. Kewajiban yang belum dibayar belum mengurangi saldo ini (lihat papan Pemenuhan Biaya).';
       } else if (walletKey === 'net') {
         title='Dompet Bersih (Owner)'; opening=Number(w.net||0); balance=opening;
         invFor('Dompet Bersih').forEach(i=>{add(i.tanggal,'Modal tambahan (investasi owner)',i.no_investasi||i.id,i.nominal,0);balance+=Number(i.nominal||0);});
@@ -6961,6 +6979,15 @@
           ? `Sebelum biaya. Bulan ini laba kotor ${formatRp(FE.cur.lk)} vs kebutuhan biaya ${formatRp(FE.cur.biaya)} — lihat papan Pemenuhan Biaya.`
           : 'Margin kotor berjalan sebelum dikurangi gaji & biaya tetap.';
         renderPemenuhanBiaya();
+        { const rc = document.getElementById('wallet-kas-recon'); if (rc) {
+            const wl = FE.wallets, dana = kasReal - wl['Dompet HPP'] - wl['Dompet Operasional'] - wl['Dompet Laba Kotor'];
+            const ln = (l, v, c = '') => `<div class="flex justify-between gap-2 ${c}"><span>${l}</span><b>${formatRp(v)}</b></div>`;
+            const K0 = computeKasCukup(FE);
+            rc.innerHTML = `<p class="font-bold text-gold-400 mb-0.5">Kas Real terdiri dari</p>` + ln('Dompet HPP (jatah belanja bahan)', wl['Dompet HPP']) + ln('Dompet Cadangan', wl['Dompet Operasional']) + ln('Dompet Laba Kotor', wl['Dompet Laba Kotor'])
+              + (Math.abs(dana) >= 1 ? ln('Dana lain (modal Dompet Bersih, tarik profit, selisih saldo awal)', dana) : '')
+              + ln('= Kas Real', kasReal, 'border-t border-coffee-600/60 pt-0.5 text-white')
+              + (K0.kewajiban > 0 ? `<p class="text-amber-200 pt-1">Di dalam uang ini sudah ada hak yang belum dibayar: gaji ${formatRp(K0.gaji)} + tagihan biaya tetap ${formatRp(K0.tagihan)}.</p>` : ''); } }
+        { const oc = document.getElementById('wallet-ops-cap'); if (oc) oc.textContent = FE.earmarkedLeft > 0 ? `Disiapkan menutup kekurangan gaji/biaya bulan ini: ${formatRp(FE.earmarkedLeft)}. Berkurang saat gaji/biaya benar-benar dibayar.` : 'Disisihkan dari laba kotor setiap bulan (dibatasi biaya tetap N bulan). Dipakai menutup kekurangan gaji & biaya tetap.'; }
         { const kw = document.getElementById('wallet-kas-warn'); if (kw) { const K = computeKasCukup(FE); if (K.kasBebas < 0) { kw.textContent = `⚠ Kurang ${formatRp(-K.kasBebas)} untuk gaji & biaya tetap`; kw.classList.remove('hidden'); } else kw.classList.add('hidden'); } }
         { const pmS = document.getElementById('pm-sisa'); if (pmS) pmS.textContent = `Sisa modal yang belum dikembalikan: ${formatRp(pengembalianModalSisa())} (dari total investasi ${formatRp(FE.totalInvest)})`; const pmT = document.getElementById('pm-tanggal'); if (pmT && !pmT.value) pmT.value = TODAY_STR; }
 
