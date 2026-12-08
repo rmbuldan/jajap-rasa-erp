@@ -2228,6 +2228,27 @@
   <!-- ===================================================================== -->
 
   <!-- Modal: Detail Menu + riwayat penjualan -->
+  <div id="modal-item-hist" class="hidden fixed inset-0 z-[62] bg-black/50 p-3 overflow-y-auto flex items-start sm:items-center justify-center" onclick="if(event.target===this)closeModal('modal-item-hist')">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-5 space-y-3 shadow-xl border border-coffee-200 my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-coffee-100 pb-3">
+        <div class="min-w-0"><p id="ih-kode" class="text-[10px] font-bold uppercase tracking-widest text-coffee-500"></p><h3 id="ih-nama" class="font-display font-extrabold text-lg text-coffee-900"></h3></div>
+        <button type="button" onclick="closeModal('modal-item-hist')" class="touch-btn px-3 py-1.5 rounded-lg bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-xs">Tutup</button>
+      </div>
+      <div id="ih-summary" class="text-xs space-y-2"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h4 class="font-display font-bold text-sm text-coffee-900">Riwayat Keluar-Masuk</h4>
+        <select id="ih-filter" onchange="renderItemHistory()" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-coffee-200 bg-coffee-50">
+          <option value="ALL">Semua</option><option value="BELI">Pembelian</option><option value="PREMIX">Produksi / pakai premix</option><option value="JUAL">Penjualan</option><option value="WASTE">Waste &amp; RnD</option>
+        </select>
+      </div>
+      <div class="overflow-x-auto max-h-[50vh] overflow-y-auto rounded-xl border border-coffee-100">
+        <table class="w-full min-w-[560px] text-left border-collapse text-xs">
+          <thead class="sticky top-0"><tr class="bg-coffee-100 text-coffee-900 border-b border-coffee-200"><th class="py-2 px-3 font-bold">Tanggal</th><th class="py-2 px-3 font-bold">Keterangan</th><th class="py-2 px-3 text-right font-bold">Jumlah</th><th class="py-2 px-3 text-right font-bold">Saldo</th><th class="py-2 px-3 text-center font-bold">Aksi</th></tr></thead>
+          <tbody id="ih-body" class="divide-y divide-coffee-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
   <div id="modal-menu-detail" class="fixed inset-0 z-[60] hidden bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 overflow-y-auto" onclick="if(event.target===this)closeModal('modal-menu-detail')">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-5 space-y-4 shadow-xl border border-coffee-200 my-auto">
       <div class="flex items-start justify-between gap-3 border-b border-coffee-100 pb-3">
@@ -3568,54 +3589,40 @@
       return comps.reduce((sum, c) => sum + (Number(c.qty_dasar) * getUnitPrice(c.kode_item)), 0);
     }
 
+    // Stok dihitung murni dengan rumus: stok awal (master) + semua pembelian + hasil premix - pakai premix - penjualan (via resep) - waste/RnD.
+    // Dengan monthFilter: transaksi bulan-bulan sebelumnya otomatis terbawa ke "stok awal bulan".
     function computeStockForItem(item, monthFilter = null) {
-      const matchMonth = (dateStr) => !monthFilter || (dateStr && dateStr.startsWith(monthFilter));
-
-      const masukBeli = appState.purchases
-        .filter(p => p.kode_item === item.kode_item && matchMonth(p.tanggal))
-        .reduce((s, p) => s + Number(p.qty_masuk_dasar || 0), 0);
-
-      const masukPremix = appState.premixBatches
-        .filter(b => pMatchesPremix(b, item.kode_item) && matchMonth(b.tanggal))
-        .reduce((s, b) => {
-          const hasil = Number(b.qty_hasil_dasar);
-          return s + (hasil > 0 ? hasil : Number(b.jumlah_batch || 0) * Number(item.faktor_konversi || 1));
-        }, 0);
-
-      const batchIdsInPeriod = new Set(
-        appState.premixBatches.filter(b => matchMonth(b.tanggal)).map(b => b.id_batch)
-      );
-      const keluarPremix = (appState.premixBatchDetails || [])
-        .filter(d => batchIdsInPeriod.has(d.id_batch) && d.kode_bahan === item.kode_item)
-        .reduce((sum, d) => sum + Number(d.qty_pakai_dasar || 0), 0);
-
-      let keluarJual = 0;
-      appState.sales.filter(sale => matchMonth(sale.tanggal)).forEach(sale => {
-        (sale.details || []).forEach(det => {
+      const inM = d => !monthFilter || (!!d && d.startsWith(monthFilter));
+      const before = d => !!monthFilter && !!d && d.slice(0, 7) < monthFilter;
+      const agg = pred => {
+        const masukBeli = appState.purchases
+          .filter(p => p.kode_item === item.kode_item && pred(p.tanggal))
+          .reduce((a, p) => a + Number(p.qty_masuk_dasar || 0), 0);
+        const masukPremix = appState.premixBatches
+          .filter(b => pMatchesPremix(b, item.kode_item) && pred(b.tanggal))
+          .reduce((a, b) => { const h = Number(b.qty_hasil_dasar); return a + (h > 0 ? h : Number(b.jumlah_batch || 0) * Number(item.faktor_konversi || 1)); }, 0);
+        const ids = new Set(appState.premixBatches.filter(b => pred(b.tanggal)).map(b => b.id_batch));
+        const keluarPremix = (appState.premixBatchDetails || [])
+          .filter(d => ids.has(d.id_batch) && d.kode_bahan === item.kode_item)
+          .reduce((a, d) => a + Number(d.qty_pakai_dasar || 0), 0);
+        let keluarJual = 0;
+        appState.sales.filter(sale => pred(sale.tanggal)).forEach(sale => (sale.details || []).forEach(det => {
           const line = recipeLineAt(det.kode_menu, item.kode_item, sale.tanggal);
           if (line) keluarJual += Number(det.qty_terjual) * Number(line.qty_dasar);
-        });
-      });
-
-      const keluarWaste = appState.wasteLogs
-        .filter(w => w.kode_item === item.kode_item && matchMonth(w.tanggal))
-        .reduce((s, w) => s + Number(w.qty_keluar_dasar || 0), 0);
-
-      const stokAwal = Number(item.stok_awal || 0);
+        }));
+        const keluarWaste = appState.wasteLogs
+          .filter(w => w.kode_item === item.kode_item && pred(w.tanggal))
+          .reduce((a, w) => a + Number(w.qty_keluar_dasar || 0), 0);
+        return { masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste };
+      };
+      const cur = agg(inM);
+      let stokAwal = Number(item.stok_awal || 0);
+      if (monthFilter) { const pv = agg(before); stokAwal += pv.masukBeli + pv.masukPremix - pv.keluarPremix - pv.keluarJual - pv.keluarWaste; }
+      const { masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste } = cur;
       const stokAkhirDasar = stokAwal + masukBeli + masukPremix - keluarPremix - keluarJual - keluarWaste;
       const stokAkhirBesar = item.faktor_konversi > 0 ? stokAkhirDasar / Number(item.faktor_konversi) : stokAkhirDasar;
-
-      return {
-        stokAwal,
-        masukBeli,
-        masukPremix,
-        keluarPremix,
-        keluarJual,
-        keluarWaste,
-        stokAkhirDasar,
-        stokAkhirBesar,
-        isRestock: stokAkhirDasar <= Number(item.min_stok_dasar || 0)
-      };
+      return { stokAwal, masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste, stokAkhirDasar, stokAkhirBesar,
+        isRestock: stokAkhirDasar <= Number(item.min_stok_dasar || 0) };
     }
 
     function pMatchesPremix(batch, kodeItem) {
@@ -4991,7 +4998,7 @@
         const keluarTotal = st.keluarPremix + st.keluarJual + st.keluarWaste;
 
         return `
-          <tr class="hover:bg-coffee-50/70">
+          <tr class="hover:bg-coffee-50/70 cursor-pointer" title="Klik untuk melihat riwayat pembelian & pemakaian" onclick="if(!event.target.closest('button'))openItemHistory('${item.kode_item}')">
             <td class="py-2.5 px-3 font-bold text-coffee-900 whitespace-nowrap">${item.kode_item}</td>
             <td class="py-2.5 px-3 font-semibold text-coffee-900">${item.nama_item}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-coffee-100 text-coffee-800">${item.kategori}</span></td>
@@ -7836,6 +7843,91 @@
       });
     }
 
+
+    // =========================================================================
+    // POPUP RIWAYAT ITEM STOK (rumus + semua pembelian / pemakaian)
+    // =========================================================================
+    let itemHistCode = '';
+    function buildItemMovements(item) {
+      const k = item.kode_item, mv = [];
+      const nm = kode => { const x = (appState.items || []).find(i => i.kode_item === kode); return x ? x.nama_item : kode; };
+      (appState.purchases || []).filter(p => p.kode_item === k).forEach(p => mv.push({ t: p.tanggal || '', o: Number(p.id) || 0, grp: 'BELI', qty: Number(p.qty_masuk_dasar || 0),
+        ket: `Belanja${p.no_nota ? ' • nota ' + p.no_nota : ''}`, ref: { type: 'purchase', id: p.id }, total: Number(p.total_harga_beli || 0) }));
+      (appState.premixBatches || []).filter(b => b.kode_premix === k).forEach(b => { const h = Number(b.qty_hasil_dasar); mv.push({ t: b.tanggal || '', o: 0, grp: 'PREMIX', qty: h > 0 ? h : Number(b.jumlah_batch || 0) * Number(item.faktor_konversi || 1), ket: `Hasil produksi premix ${b.id_batch}`, ref: { type: 'premix', id: b.id_batch } }); });
+      (appState.premixBatchDetails || []).filter(d => d.kode_bahan === k).forEach(d => { const b = (appState.premixBatches || []).find(x => x.id_batch === d.id_batch); if (b) mv.push({ t: b.tanggal || '', o: 0, grp: 'PREMIX', qty: -Number(d.qty_pakai_dasar || 0), ket: `Dipakai produksi ${nm(b.kode_premix)} (${b.id_batch})`, ref: { type: 'premix', id: b.id_batch } }); });
+      (appState.sales || []).forEach(sl => (sl.details || []).forEach(det => { const line = recipeLineAt(det.kode_menu, k, sl.tanggal); if (line) mv.push({ t: sl.tanggal || '', o: 0, grp: 'JUAL', qty: -Number(det.qty_terjual) * Number(line.qty_dasar), ket: `Penjualan ${sl.id_transaksi}: ${det.nama_menu} ×${det.qty_terjual} (@${Number(line.qty_dasar).toLocaleString('id-ID')} ${item.satuan_dasar})`, ref: { type: 'sale', id: sl.id_transaksi } }); }));
+      (appState.wasteLogs || []).filter(w => w.kode_item === k).forEach(w => mv.push({ t: w.tanggal || '', o: Number(w.id) || 0, grp: 'WASTE', qty: -Number(w.qty_keluar_dasar || 0),
+        ket: w.kategori_penggunaan === 'RND' ? `RnD: ${w.rnd_nama || w.alasan_waste}` : `Waste: ${w.alasan_waste}`, ref: w.kategori_penggunaan === 'RND' ? null : { type: 'waste', id: w.id } }));
+      mv.sort((a, b) => (a.t || '').localeCompare(b.t || '') || a.o - b.o);
+      let run = Number(item.stok_awal || 0);
+      mv.forEach(m => { run += m.qty; m.saldo = run; });
+      // tanda janggal: pembelian jauh lebih besar dari rata-rata pembelian lain
+      const buys = mv.filter(m => m.grp === 'BELI');
+      buys.forEach(m => { const others = buys.filter(x => x !== m); if (others.length) { const avg = others.reduce((a, x) => a + x.qty, 0) / others.length; if (avg > 0 && m.qty > avg * 20) m.warn = true; } else if (m.qty > Number(item.faktor_konversi || 1) * 100) m.warn = true; });
+      return mv;
+    }
+    function openItemHistory(kode) {
+      const item = (appState.items || []).find(i => i.kode_item === kode); if (!item) return;
+      itemHistCode = kode;
+      document.getElementById('ih-filter').value = 'ALL';
+      document.getElementById('modal-item-hist').classList.remove('hidden');
+      renderItemHistory();
+    }
+    function renderItemHistory() {
+      const el = document.getElementById('modal-item-hist'); if (!el || el.classList.contains('hidden')) return;
+      const item = (appState.items || []).find(i => i.kode_item === itemHistCode); if (!item) { el.classList.add('hidden'); return; }
+      const st = computeStockForItem(item), u = item.satuan_dasar, f = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+      document.getElementById('ih-kode').textContent = `${item.kode_item} • ${item.kategori}`;
+      document.getElementById('ih-nama').textContent = item.nama_item;
+      const box = (l, v, c = 'text-coffee-900') => `<div class="rounded-xl border border-coffee-200 bg-coffee-50 p-2"><p class="text-[10px] font-semibold text-coffee-600">${l}</p><p class="font-display font-extrabold text-sm ${c}">${v}</p></div>`;
+      document.getElementById('ih-summary').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box('Stok sekarang', `${f(st.stokAkhirDasar)} ${u}`, st.isRestock ? 'text-red-700' : 'text-emerald-700')}${box('Setara', `${f(st.stokAkhirBesar)} ${item.satuan_besar || ''}`)}${box('Harga per ' + u, formatRp(getUnitPrice(item.kode_item)))}${box('Nilai stok', formatRp(Math.max(0, st.stokAkhirDasar) * getUnitPrice(item.kode_item)))}</div>
+        <div class="rounded-xl border border-sky-200 bg-sky-50 p-2.5 text-[11px] text-sky-950"><b>Rumus stok:</b> stok awal master <b>${f(st.stokAwal)}</b> + pembelian <b class="text-emerald-700">${f(st.masukBeli)}</b> + hasil premix <b class="text-emerald-700">${f(st.masukPremix)}</b> − dipakai premix <b class="text-red-700">${f(st.keluarPremix)}</b> − penjualan (via resep) <b class="text-red-700">${f(st.keluarJual)}</b> − waste/RnD <b class="text-red-700">${f(st.keluarWaste)}</b> = <b>${f(st.stokAkhirDasar)} ${u}</b>. Stok tidak diisi manual; untuk memperbaiki, koreksi catatan pembelian/pemakaian di bawah.</div>`;
+      const filt = document.getElementById('ih-filter').value;
+      const mv = buildItemMovements(item).filter(m => filt === 'ALL' || m.grp === filt).reverse();
+      const rows = mv.slice(0, 500).map(m => {
+        let act = '';
+        if (m.ref && m.ref.type === 'purchase') act = purchaseEditBtn(m.ref.id);
+        else if (m.ref && m.ref.type === 'sale') act = editBtn('sale', m.ref.id);
+        else if (m.ref && m.ref.type === 'waste') act = editBtn('waste', m.ref.id);
+        else if (m.ref && m.ref.type === 'premix') act = editBtn('premix', m.ref.id);
+        const badge = { BELI: 'bg-sky-100 text-sky-900', PREMIX: 'bg-violet-100 text-violet-900', JUAL: 'bg-emerald-100 text-emerald-900', WASTE: 'bg-red-100 text-red-800' }[m.grp];
+        return `<tr class="${m.warn ? 'bg-amber-50' : ''}"><td class="py-2 px-3 whitespace-nowrap font-semibold">${m.t || '-'}</td><td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded ${badge} text-[10px] font-bold mr-1">${{ BELI: 'Beli', PREMIX: 'Premix', JUAL: 'Jual', WASTE: 'Waste' }[m.grp]}</span>${escHtml(m.ket)}${m.total ? ` <span class="text-coffee-500">(${formatRp(m.total)})</span>` : ''}${m.warn ? '<br><span class="text-amber-800 font-bold">⚠ Jumlah jauh lebih besar dari pembelian lain — mungkin salah input satuan. Tekan Edit.</span>' : ''}</td><td class="py-2 px-3 text-right font-bold whitespace-nowrap ${m.qty >= 0 ? 'text-emerald-700' : 'text-red-700'}">${m.qty >= 0 ? '+' : ''}${f(m.qty)}</td><td class="py-2 px-3 text-right font-semibold whitespace-nowrap">${f(m.saldo)}</td><td class="py-2 px-3 text-center whitespace-nowrap">${act}</td></tr>`;
+      }).join('');
+      document.getElementById('ih-body').innerHTML = rows || '<tr><td colspan="5" class="py-5 text-center text-coffee-500">Belum ada pergerakan.</td></tr>';
+    }
+    function refreshItemHistoryIfOpen() { renderItemHistory(); }
+    function purchaseEditBtn(pid) {
+      const p = (appState.purchases || []).find(x => x.id === pid); if (!p) return '';
+      if (currentRole !== 'owner' && currentRole !== 'asisten') return '';
+      return `<button type="button" onclick="openPurchaseEdit(${pid})" class="text-sky-700 hover:underline font-bold min-h-0">Edit</button>`;
+    }
+    function openPurchaseEdit(pid) {
+      const p = (appState.purchases || []).find(x => x.id === pid); if (!p) return;
+      if (currentRole !== 'owner' && currentRole !== 'asisten') return showToast('Edit hanya untuk Owner dan Asisten.', 'error');
+      const ex = (appState.expenses || []).find(e => e.jenis === 'HPP' && e.purchase_id === p.id) || (appState.expenses || []).find(e => e.jenis === 'HPP' && findPurchaseForExpense(e) === p);
+      if (ex) return openRecEdit('exp', ex.id);       // ada catatan uang terhubung: edit keduanya sekaligus
+      const itm = (appState.items || []).find(i => i.kode_item === p.kode_item); if (!itm) return;
+      const units = itemUnits(itm);
+      showEditModal({
+        title: `Edit Pembelian — ${itm.nama_item}`, note: 'Catatan uang (pengeluaran) untuk pembelian ini tidak ditemukan, jadi hanya jumlah stok yang diubah; Kas Real tidak berubah.',
+        fields: [
+          { id: 'tanggal', label: 'Tanggal', type: 'date', value: p.tanggal, half: true },
+          { id: 'qty', label: 'Jumlah', type: 'number', value: Number(p.qty_masuk_dasar), step: 'any', min: 0, half: true },
+          { id: 'unit', label: 'Satuan', type: 'select', value: 'dasar', options: units.map(u => [u.key, `${u.nama}${u.key === 'dasar' ? ' (satuan dasar)' : ` (@${u.isi} ${itm.satuan_dasar})`}`]) },
+          { id: 'total', label: 'Total Harga (Rp)', type: 'number', value: Number(p.total_harga_beli || 0), step: 'any', min: 0, half: true },
+          { id: 'nota', label: 'No. Nota (opsional)', type: 'text', value: p.no_nota || '', half: true }
+        ],
+        preview: v => { const un = units.find(x => x.key === v.unit) || units[0]; const q = v.qty * un.isi; return Number.isFinite(q) && q > 0 ? `= ${q.toLocaleString('id-ID')} ${itm.satuan_dasar} masuk stok` : ''; },
+        save: v => {
+          const un = units.find(x => x.key === v.unit) || units[0], q = v.qty * un.isi;
+          if (!v.tanggal) return 'Tanggal wajib diisi.'; if (!(q > 0)) return 'Jumlah harus lebih dari 0.';
+          const before = { tanggal: p.tanggal, qty_masuk_dasar: p.qty_masuk_dasar, total_harga_beli: p.total_harga_beli, no_nota: p.no_nota };
+          p.tanggal = v.tanggal; p.qty_masuk_dasar = q; p.qty_beli_besar = q / Number(itm.faktor_konversi || 1); p.total_harga_beli = Number.isFinite(v.total) ? v.total : p.total_harga_beli; p.no_nota = (v.nota || '').trim(); stampEdit(p, before);
+        }
+      });
+    }
+
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
     }
@@ -8206,6 +8298,7 @@
       if (typeof renderTeamViews === 'function') renderTeamViews();
       renderWasteSection();
       refreshMenuDetailIfOpen();
+      refreshItemHistoryIfOpen();
       renderExpenseDrafts();
       renderRndSection();
       renderRingkasan();
