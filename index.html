@@ -6,11 +6,11 @@
   <title>Jajap Rasa Kopi — ERP & POS</title>
   <link rel="icon" id="app-favicon" type="image/png" href="" />
   <meta name="theme-color" content="#3D251E" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <script src="config.js"></script>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -910,55 +910,49 @@
         </div>
       </div>
 
-      <!-- Stock Opname Audit Card -->
-      <div class="bg-white rounded-2xl border border-coffee-200 shadow-sm p-4 sm:p-5 space-y-4">
-        <div>
-          <h3 class="font-display font-bold text-base text-coffee-900">📋 Audit Stock Opname Fisik</h3>
-          <p class="text-xs text-coffee-600">Bandingkan stok sistem dengan hasil hitung fisik di gerai &amp; sesuaikan stok awal jika diperlukan</p>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <form onsubmit="submitStockOpname(event)" class="lg:col-span-5 bg-coffee-50 p-3.5 rounded-xl border border-coffee-200 space-y-2.5 text-xs">
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block font-semibold text-coffee-700 mb-1">Tanggal Opname</label>
-                <input type="date" id="opname-tanggal" required class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white" />
-              </div>
-              <div>
-                <label class="block font-semibold text-coffee-700 mb-1">Pilih Barang</label>
-                <select id="opname-kode" onchange="updateOpnameSystemPreview()" required class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white font-bold"></select>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block font-semibold text-coffee-700 mb-1">Stok Sistem (Dasar)</label>
-                <input type="text" id="opname-sistem-view" readonly class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-coffee-100 font-bold text-coffee-800" />
-              </div>
-              <div>
-                <label class="block font-semibold text-coffee-700 mb-1">Hasil Hitung Fisik</label>
-                <input type="number" step="0.01" id="opname-fisik" required placeholder="0" class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white font-bold" />
-              </div>
-            </div>
-            <input type="text" id="opname-ket" placeholder="Catatan audit fisik (opsional)" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-white" />
-            <button type="submit" class="touch-btn w-full py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold">
-              ✅ Simpan Hasil Opname
-            </button>
-          </form>
-          <div class="lg:col-span-7 overflow-x-auto">
-            <table class="w-full min-w-[540px] text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-coffee-100 text-coffee-900 border-b border-coffee-200">
-                  <th class="py-2 px-3 font-bold">Tanggal</th>
-                  <th class="py-2 px-3 font-bold">Barang</th>
-                  <th class="py-2 px-3 text-right font-bold">Sistem</th>
-                  <th class="py-2 px-3 text-right font-bold">Fisik</th>
-                  <th class="py-2 px-3 text-right font-bold">Selisih</th>
-                  <th class="py-2 px-3 font-bold">Catatan</th>
-                </tr>
-              </thead>
-              <tbody id="opname-history-body" class="divide-y divide-coffee-100"></tbody>
-            </table>
+      <!-- Stock Opname -->
+      <div id="opname-card" class="bg-white rounded-2xl border border-coffee-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 class="font-display font-bold text-base text-coffee-900">📋 Stock Opname</h3>
+            <p class="text-xs text-coffee-600">Hitung fisik, tinjau selisih (Lebih / Kurang / Cocok), lalu simpan. Selisih tidak menimpa stok awal; tercatat bertanggal di riwayat item.</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" id="op-tab-cepat" onclick="setOpMode('cepat')" class="touch-btn px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-coffee-800 text-white border-coffee-800">⚡ Opname Cepat</button>
+            <button type="button" id="op-tab-daftar" onclick="setOpMode('daftar')" class="touch-btn px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-white text-coffee-800 border-coffee-200">📃 Mode Daftar</button>
+            <button type="button" id="op-tab-riwayat" onclick="setOpMode('riwayat')" class="touch-btn px-3 py-1.5 rounded-xl text-[11px] font-bold border bg-white text-coffee-800 border-coffee-200">🕘 Riwayat <span id="op-pending-badge" class="hidden ml-1 px-1.5 rounded-full bg-amber-500 text-white text-[10px]">0</span></button>
           </div>
         </div>
+
+        <div id="op-pane-cepat" class="bg-coffee-50 p-3.5 rounded-xl border border-coffee-200 space-y-2.5 text-xs max-w-xl">
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block font-semibold text-coffee-700 mb-1">Tanggal Opname</label><input type="date" id="opname-tanggal" onchange="updateOpnameSystemPreview()" class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white" /></div>
+            <div><label class="block font-semibold text-coffee-700 mb-1">Pilih Barang</label><select id="opname-kode" onchange="updateOpnameSystemPreview()" class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white font-bold"></select></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block font-semibold text-coffee-700 mb-1">Stok Sistem</label><input type="text" id="opname-sistem-view" readonly class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-coffee-100 font-bold text-coffee-800" /></div>
+            <div><label class="block font-semibold text-coffee-700 mb-1">Hasil Hitung Fisik</label><input type="number" step="any" min="0" id="opname-fisik" oninput="updateOpnameSystemPreview()" placeholder="0" class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white font-bold" /></div>
+            <div><label class="block font-semibold text-coffee-700 mb-1">Satuan</label><select id="opname-unit" onchange="updateOpnameSystemPreview()" class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white font-semibold"></select></div>
+          </div>
+          <p id="opname-preview" class="text-[11px] font-bold text-sky-900 hidden"></p>
+          <input type="text" id="opname-ket" placeholder="Catatan (opsional)" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-white" />
+          <button type="button" onclick="opReview()" class="touch-btn w-full py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold">🔍 Tinjau Hasil Opname</button>
+        </div>
+
+        <div id="op-pane-daftar" class="hidden space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-end gap-2">
+            <div><label class="block font-semibold text-coffee-700 mb-1">Tanggal Opname</label><input type="date" id="opd-tanggal" onchange="renderOpList(true)" class="px-2.5 py-2 rounded-xl border border-coffee-200 bg-white" /></div>
+            <div><label class="block font-semibold text-coffee-700 mb-1">Kategori</label><select id="opd-kat" onchange="renderOpList(true)" class="px-2.5 py-2 rounded-xl border border-coffee-200 bg-white font-semibold"><option value="ALL">Semua</option><option value="Bahan Baku">Bahan Baku</option><option value="Kemasan">Kemasan</option><option value="Premix">Premix</option></select></div>
+            <div class="flex-1 min-w-[160px]"><label class="block font-semibold text-coffee-700 mb-1">Catatan sesi</label><input type="text" id="opd-ket" placeholder="Opsional" class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white" /></div>
+            <button type="button" onclick="opReview()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold">🔍 Tinjau Hasil</button>
+          </div>
+          <p class="text-[11px] text-coffee-600">Isi hanya barang yang dihitung; baris kosong dilewati. Pilih satuan agar tidak salah (mis. Liter vs ml).</p>
+          <div class="overflow-x-auto rounded-xl border border-coffee-100 max-h-[55vh] overflow-y-auto"><table class="w-full min-w-[620px] text-left border-collapse text-xs">
+            <thead class="sticky top-0"><tr class="bg-coffee-100 text-coffee-900 border-b border-coffee-200"><th class="py-2 px-3 font-bold">Barang</th><th class="py-2 px-3 text-right font-bold">Stok Sistem</th><th class="py-2 px-3 font-bold">Fisik</th><th class="py-2 px-3 font-bold">Satuan</th><th class="py-2 px-3 text-right font-bold">Selisih</th><th class="py-2 px-3 text-center font-bold"> </th></tr></thead>
+            <tbody id="op-list-body" class="divide-y divide-coffee-100"></tbody></table></div>
+        </div>
+
+        <div id="op-pane-riwayat" class="hidden space-y-2.5 text-xs"><div id="op-session-list" class="space-y-2"></div></div>
       </div>
     </section>
 
@@ -1967,7 +1961,7 @@
           <span class="text-[11px] text-coffee-500">Biaya Tetap + Gaji + BOP</span>
         </div>
         <div class="bg-white rounded-2xl border border-coffee-200 p-4 shadow-sm">
-          <span class="text-xs font-semibold text-coffee-600">Kerugian Waste</span>
+          <span class="text-xs font-semibold text-coffee-600">Kerugian Waste &amp; Stok</span>
           <p id="kpi-waste-loss" class="font-display font-extrabold text-xl text-red-700 mt-1">Rp0</p>
           <span id="kpi-waste-pct" class="text-[11px] text-coffee-500">0% dari HPP</span>
         </div>
@@ -2229,6 +2223,22 @@
   <!-- ===================================================================== -->
 
   <!-- Modal: Detail Menu + riwayat penjualan -->
+  <div id="modal-opname-review" class="hidden fixed inset-0 z-[64] bg-black/55 p-3 overflow-y-auto flex items-start sm:items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-5 space-y-3 shadow-xl border border-coffee-200 my-auto">
+      <div><h3 id="opr-title" class="font-display font-extrabold text-base text-coffee-900">Review Opname</h3><p id="opr-meta" class="text-[11px] text-coffee-600 mt-0.5"></p></div>
+      <div class="overflow-x-auto max-h-[52vh] overflow-y-auto rounded-xl border border-coffee-100"><table class="w-full min-w-[560px] text-left border-collapse text-xs">
+        <thead class="sticky top-0"><tr class="bg-coffee-100 text-coffee-900 border-b border-coffee-200"><th class="py-2 px-3 font-bold">Barang</th><th class="py-2 px-3 text-right font-bold">Sistem</th><th class="py-2 px-3 text-right font-bold">Fisik</th><th class="py-2 px-3 text-right font-bold">Selisih</th><th class="py-2 px-3 font-bold">Status</th><th class="py-2 px-3 text-center font-bold" id="opr-th-putih">Putihkan</th></tr></thead>
+        <tbody id="opr-body" class="divide-y divide-coffee-100"></tbody></table></div>
+      <div id="opr-summary" class="text-[11px] rounded-xl border border-sky-200 bg-sky-50 p-2.5 text-sky-950 space-y-0.5"></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="closeModal('modal-opname-review')" class="touch-btn flex-1 py-2.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-sm">Batal</button>
+        <button type="button" id="opr-btn-all" onclick="opPutihAll()" class="touch-btn py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs border border-amber-300">Putihkan semua selisih</button>
+        <button type="button" id="opr-btn-reject" onclick="opDecide(false)" class="hidden touch-btn flex-1 py-2.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-800 font-bold text-sm">Tolak</button>
+        <button type="button" id="opr-btn-save" onclick="opSave()" class="touch-btn flex-1 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-sm">Simpan</button>
+        <button type="button" id="opr-btn-approve" onclick="opDecide(true)" class="hidden touch-btn flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm">Setujui &amp; Terapkan</button>
+      </div>
+    </div>
+  </div>
   <div id="modal-orphan" class="hidden fixed inset-0 z-[63] bg-black/50 p-3 overflow-y-auto flex items-start sm:items-center justify-center" onclick="if(event.target===this)closeModal('modal-orphan')">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-5 space-y-3 shadow-xl border border-amber-200 my-auto">
       <div class="flex items-start justify-between gap-3"><div><h3 class="font-display font-extrabold text-base text-coffee-900">Pembelian Stok Tanpa Catatan Uang</h3>
@@ -2251,7 +2261,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h4 class="font-display font-bold text-sm text-coffee-900">Riwayat Keluar-Masuk</h4>
         <select id="ih-filter" onchange="renderItemHistory()" class="px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-coffee-200 bg-coffee-50">
-          <option value="ALL">Semua</option><option value="BELI">Pembelian</option><option value="PREMIX">Produksi / pakai premix</option><option value="JUAL">Penjualan</option><option value="WASTE">Waste &amp; RnD</option>
+          <option value="ALL">Semua</option><option value="BELI">Pembelian</option><option value="PREMIX">Produksi / pakai premix</option><option value="JUAL">Penjualan</option><option value="WASTE">Waste &amp; RnD</option><option value="OPNAME">Opname</option>
         </select>
       </div>
       <div class="overflow-x-auto max-h-[50vh] overflow-y-auto rounded-xl border border-coffee-100">
@@ -3604,9 +3614,15 @@
 
     // Stok dihitung murni dengan rumus: stok awal (master) + semua pembelian + hasil premix - pakai premix - penjualan (via resep) - waste/RnD.
     // Dengan monthFilter: transaksi bulan-bulan sebelumnya otomatis terbawa ke "stok awal bulan".
-    function computeStockForItem(item, monthFilter = null) {
-      const inM = d => !monthFilter || (!!d && d.startsWith(monthFilter));
-      const before = d => !!monthFilter && !!d && d.slice(0, 7) < monthFilter;
+    // Opname yang sudah disetujui (status APPROVED) menjadi penyesuaian bertanggal: stok = fisik pada tanggal opname.
+    function opnameAdjFor(kode, pred, excludeId) {
+      return (appState.stockOpnames || []).filter(o => o.status === 'APPROVED' && o.kode_item === kode && o.id !== excludeId && pred(o.tanggal))
+        .reduce((a, o) => a + Number(o.selisih || 0), 0);
+    }
+    // asOf (YYYY-MM-DD): hitung stok sampai dengan tanggal tersebut (inklusif); excludeId: abaikan satu baris opname.
+    function computeStockForItem(item, monthFilter = null, asOf = null, excludeId = null) {
+      const inM = asOf ? (d => !!d && d <= asOf) : (d => !monthFilter || (!!d && d.startsWith(monthFilter)));
+      const before = asOf ? (() => false) : (d => !!monthFilter && !!d && d.slice(0, 7) < monthFilter);
       const agg = pred => {
         const masukBeli = appState.purchases
           .filter(p => p.kode_item === item.kode_item && pred(p.tanggal))
@@ -3626,15 +3642,15 @@
         const keluarWaste = appState.wasteLogs
           .filter(w => w.kode_item === item.kode_item && pred(w.tanggal))
           .reduce((a, w) => a + Number(w.qty_keluar_dasar || 0), 0);
-        return { masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste };
+        return { masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste, opname: opnameAdjFor(item.kode_item, pred, excludeId) };
       };
       const cur = agg(inM);
       let stokAwal = Number(item.stok_awal || 0);
-      if (monthFilter) { const pv = agg(before); stokAwal += pv.masukBeli + pv.masukPremix - pv.keluarPremix - pv.keluarJual - pv.keluarWaste; }
-      const { masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste } = cur;
-      const stokAkhirDasar = stokAwal + masukBeli + masukPremix - keluarPremix - keluarJual - keluarWaste;
+      if (monthFilter && !asOf) { const pv = agg(before); stokAwal += pv.masukBeli + pv.masukPremix - pv.keluarPremix - pv.keluarJual - pv.keluarWaste + pv.opname; }
+      const { masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste, opname } = cur;
+      const stokAkhirDasar = stokAwal + masukBeli + masukPremix - keluarPremix - keluarJual - keluarWaste + opname;
       const stokAkhirBesar = item.faktor_konversi > 0 ? stokAkhirDasar / Number(item.faktor_konversi) : stokAkhirDasar;
-      return { stokAwal, masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste, stokAkhirDasar, stokAkhirBesar,
+      return { stokAwal, masukBeli, masukPremix, keluarPremix, keluarJual, keluarWaste, opname, stokAkhirDasar, stokAkhirBesar,
         isRestock: stokAkhirDasar <= Number(item.min_stok_dasar || 0) };
     }
 
@@ -5008,8 +5024,8 @@
         const st = computeStockForItem(item, activeMonth);
         const hargaDasar = getUnitPrice(item.kode_item);
         const hargaBesar = getLargeUnitPrice(item.kode_item);
-        const masukTotal = st.masukBeli + st.masukPremix;
-        const keluarTotal = st.keluarPremix + st.keluarJual + st.keluarWaste;
+        const masukTotal = st.masukBeli + st.masukPremix + Math.max(0, st.opname);
+        const keluarTotal = st.keluarPremix + st.keluarJual + st.keluarWaste + Math.max(0, -st.opname);
 
         return `
           <tr class="hover:bg-coffee-50/70 cursor-pointer" title="Klik untuk melihat riwayat pembelian & pemakaian" onclick="if(!event.target.closest('button'))openItemHistory('${item.kode_item}')">
@@ -5145,78 +5161,212 @@
       showToast(`Barang ${kodeItem} dihapus.`, 'info');
     }
 
+    // =========================================================================
+    // STOCK OPNAME — bertanggal, review Lebih/Kurang/Cocok, pemutihan & persetujuan Owner
+    // Satu baris catatan = satu barang. status: PENDING (menunggu Owner) | APPROVED | REJECTED | VOID. Tanpa status = data lama.
+    // =========================================================================
+    let opMode = 'cepat', opDraft = null, opListVals = {}, opListSig = '';
+    const opIsOwner = () => currentRole === 'owner';
+    function setOpMode(m) {
+      opMode = m;
+      [['cepat', 'op-pane-cepat', 'op-tab-cepat'], ['daftar', 'op-pane-daftar', 'op-tab-daftar'], ['riwayat', 'op-pane-riwayat', 'op-tab-riwayat']].forEach(([k, pane, tab]) => {
+        document.getElementById(pane).classList.toggle('hidden', k !== m);
+        document.getElementById(tab).className = `touch-btn px-3 py-1.5 rounded-xl text-[11px] font-bold border ${k === m ? 'bg-coffee-800 text-white border-coffee-800' : 'bg-white text-coffee-800 border-coffee-200'}`;
+      });
+      if (m === 'daftar') renderOpList(true);
+      if (m === 'riwayat') renderOpSessions();
+    }
+    function opSistem(item, tanggal, excludeId) { return computeStockForItem(item, null, tanggal || TODAY_STR, excludeId || null).stokAkhirDasar; }
+    function opHasPrior(kode, self) { return (appState.stockOpnames || []).some(o => o !== self && o.status === 'APPROVED' && o.kode_item === kode); }
+    function opTone(sel) { return sel > 0 ? ['Lebih', 'bg-sky-100 text-sky-900'] : sel < 0 ? ['Kurang', 'bg-red-100 text-red-800'] : ['Cocok', 'bg-emerald-100 text-emerald-800']; }
+    const opF = n => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+
     function renderStockOpnameSection() {
       const sel = document.getElementById('opname-kode');
-      if (sel) {
-        const prev = sel.value;
-        sel.innerHTML = appState.items.map(i => `<option value="${i.kode_item}">${i.kode_item} — ${i.nama_item}</option>`).join('');
-        if (prev && appState.items.some(i => i.kode_item === prev)) sel.value = prev;
-        updateOpnameSystemPreview();
+      if (!sel) return;
+      const tEl = document.getElementById('opname-tanggal'); if (tEl && !tEl.value) tEl.value = TODAY_STR;
+      const dEl = document.getElementById('opd-tanggal'); if (dEl && !dEl.value) dEl.value = TODAY_STR;
+      const prev = sel.value, sig = appState.items.map(i => i.kode_item).join(',');
+      if (sel.dataset.sig !== sig) {
+        sel.innerHTML = appState.items.map(i => `<option value="${i.kode_item}">${i.kode_item} — ${escHtml(i.nama_item)}</option>`).join('');
+        sel.dataset.sig = sig; if (prev && appState.items.some(i => i.kode_item === prev)) sel.value = prev;
       }
-
-      const tbody = document.getElementById('opname-history-body');
-      if (!tbody) return;
-      const list = (appState.stockOpnames || [])
-        .filter(o => !o.tanggal || o.tanggal.startsWith(activeMonth))
-        .sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
-
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-coffee-500">Belum ada catatan stock opname pada ${activeMonth}.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = list.map(o => {
-        const diff = Number(o.hasil_fisik) - Number(o.stok_sistem);
-        return `
-          <tr class="hover:bg-coffee-50/70">
-            <td class="py-2 px-3 whitespace-nowrap">${o.tanggal}</td>
-            <td class="py-2 px-3 font-semibold">${o.nama_item}</td>
-            <td class="py-2 px-3 text-right">${Number(o.stok_sistem).toLocaleString('id-ID')}</td>
-            <td class="py-2 px-3 text-right font-bold">${Number(o.hasil_fisik).toLocaleString('id-ID')}</td>
-            <td class="py-2 px-3 text-right font-extrabold ${diff < 0 ? 'text-red-700' : 'text-emerald-700'}">${diff > 0 ? '+' : ''}${diff.toLocaleString('id-ID')}</td>
-            <td class="py-2 px-3 text-coffee-700">${o.keterangan || '-'}</td>
-          </tr>
-        `;
-      }).join('');
+      updateOpnameSystemPreview();
+      const pend = new Set((appState.stockOpnames || []).filter(o => o.status === 'PENDING').map(o => o.sesi_id || o.id)).size;
+      const bd = document.getElementById('op-pending-badge'); if (bd) { bd.textContent = pend; bd.classList.toggle('hidden', pend === 0); }
+      if (opMode === 'riwayat') renderOpSessions();
+      if (opMode === 'daftar') renderOpList(false);
     }
-
+    function opUnitOptions(item, selKey) {
+      return itemUnits(item).map(u => `<option value="${u.key}" ${u.key === (selKey || 'dasar') ? 'selected' : ''}>${escHtml(u.nama)}${u.key === 'dasar' ? ' (dasar)' : ` (@${u.isi})`}</option>`).join('');
+    }
     function updateOpnameSystemPreview() {
-      const kode = document.getElementById('opname-kode').value;
-      const itm = appState.items.find(i => i.kode_item === kode);
-      if (!itm) return;
-      const st = computeStockForItem(itm, activeMonth);
-      document.getElementById('opname-sistem-view').value = `${st.stokAkhirDasar.toLocaleString('id-ID')} ${itm.satuan_dasar}`;
+      const kode = document.getElementById('opname-kode').value, itm = appState.items.find(i => i.kode_item === kode); if (!itm) return;
+      const tgl = document.getElementById('opname-tanggal').value || TODAY_STR;
+      const us = document.getElementById('opname-unit'), sig = kode + '|' + JSON.stringify(itemUnits(itm));
+      if (us.dataset.sig !== sig) { us.innerHTML = opUnitOptions(itm); us.dataset.sig = sig; }
+      const sis = opSistem(itm, tgl);
+      document.getElementById('opname-sistem-view').value = `${opF(sis)} ${itm.satuan_dasar}`;
+      const v = document.getElementById('opname-fisik').value, pv = document.getElementById('opname-preview');
+      if (v === '' || !Number.isFinite(Number(v))) { pv.classList.add('hidden'); return; }
+      const u = itemUnits(itm).find(x => x.key === us.value) || { isi: 1 }, fis = Number(v) * u.isi, sel = fis - sis, t = opTone(sel);
+      pv.textContent = `Fisik = ${opF(fis)} ${itm.satuan_dasar} → ${t[0]}${sel ? ` ${sel > 0 ? '+' : ''}${opF(sel)} ${itm.satuan_dasar}` : ''}`; pv.classList.remove('hidden');
     }
-
-    function submitStockOpname(e) {
-      e.preventDefault();
-      const tanggal = document.getElementById('opname-tanggal').value || TODAY_STR;
-      const kode = document.getElementById('opname-kode').value;
-      const fisik = Number(document.getElementById('opname-fisik').value);
-      const ket = document.getElementById('opname-ket').value.trim();
-      const itm = appState.items.find(i => i.kode_item === kode);
-      if (!itm || Number.isNaN(fisik)) return;
-
-      const st = computeStockForItem(itm, activeMonth);
-      const diff = fisik - st.stokAkhirDasar;
-      itm.stok_awal = Number(itm.stok_awal || 0) + diff;
-
-      if (!appState.stockOpnames) appState.stockOpnames = [];
-      appState.stockOpnames.unshift({
-        id: Date.now(),
-        tanggal,
-        kode_item: kode,
-        nama_item: itm.nama_item,
-        stok_sistem: st.stokAkhirDasar,
-        hasil_fisik: fisik,
-        keterangan: ket
-      });
-
-      document.getElementById('opname-fisik').value = '';
-      document.getElementById('opname-ket').value = '';
-      saveLocalState();
-      refreshAllViews();
-      showToast(`Stock opname ${itm.nama_item} dicatat & stok disesuaikan!`);
+    function renderOpList(force) {
+      const body = document.getElementById('op-list-body'); if (!body) return;
+      const tgl = document.getElementById('opd-tanggal').value || TODAY_STR, kat = document.getElementById('opd-kat').value;
+      const items = appState.items.filter(i => kat === 'ALL' || i.kategori === kat);
+      const sig = items.map(i => i.kode_item).join(',') + '|' + tgl;
+      if (!force && sig === opListSig) return;
+      opListSig = sig;
+      body.innerHTML = items.map(i => {
+        const sis = opSistem(i, tgl), v = opListVals[i.kode_item] || {};
+        return `<tr data-kode="${i.kode_item}"><td class="py-2 px-3 font-semibold">${escHtml(i.nama_item)}<span class="block text-[10px] text-coffee-500">${i.kode_item}</span></td>
+          <td class="py-2 px-3 text-right whitespace-nowrap">${opF(sis)} ${escHtml(i.satuan_dasar)}</td>
+          <td class="py-2 px-3"><input type="number" step="any" min="0" value="${v.v ?? ''}" oninput="opListInput('${i.kode_item}')" id="opl-v-${i.kode_item}" class="w-24 px-2 py-1.5 rounded-lg border border-coffee-300 bg-white font-bold" /></td>
+          <td class="py-2 px-3"><select id="opl-u-${i.kode_item}" onchange="opListInput('${i.kode_item}')" class="px-2 py-1.5 rounded-lg border border-coffee-300 bg-white">${opUnitOptions(i, v.u)}</select></td>
+          <td class="py-2 px-3 text-right whitespace-nowrap font-bold" id="opl-d-${i.kode_item}">-</td>
+          <td class="py-2 px-3 text-center"><button type="button" onclick="opListSame('${i.kode_item}')" class="text-sky-700 hover:underline font-bold min-h-0 text-[11px]">= sistem</button></td></tr>`;
+      }).join('');
+      items.forEach(i => opListInput(i.kode_item, true));
+    }
+    function opListInput(kode, quiet) {
+      const itm = appState.items.find(i => i.kode_item === kode); if (!itm) return;
+      const el = document.getElementById('opl-v-' + kode), us = document.getElementById('opl-u-' + kode), d = document.getElementById('opl-d-' + kode); if (!el) return;
+      opListVals[kode] = { v: el.value, u: us.value };
+      if (el.value === '' || !Number.isFinite(Number(el.value))) { d.textContent = '-'; d.className = 'py-2 px-3 text-right whitespace-nowrap font-bold text-coffee-400'; return; }
+      const u = itemUnits(itm).find(x => x.key === us.value) || { isi: 1 }, sis = opSistem(itm, document.getElementById('opd-tanggal').value || TODAY_STR), sel = Number(el.value) * u.isi - sis;
+      d.textContent = sel === 0 ? 'Cocok' : `${sel > 0 ? '+' : ''}${opF(sel)} ${itm.satuan_dasar}`;
+      d.className = `py-2 px-3 text-right whitespace-nowrap font-bold ${sel > 0 ? 'text-sky-700' : sel < 0 ? 'text-red-700' : 'text-emerald-700'}`;
+    }
+    function opListSame(kode) {
+      const itm = appState.items.find(i => i.kode_item === kode); if (!itm) return;
+      const us = document.getElementById('opl-u-' + kode); us.value = 'dasar';
+      document.getElementById('opl-v-' + kode).value = Math.round(opSistem(itm, document.getElementById('opd-tanggal').value || TODAY_STR) * 100) / 100; opListInput(kode);
+    }
+    // ---- membangun draft & review ----
+    function opReview() {
+      const rows = []; let tanggal, ket;
+      if (opMode === 'daftar') {
+        tanggal = document.getElementById('opd-tanggal').value || TODAY_STR; ket = document.getElementById('opd-ket').value.trim();
+        appState.items.forEach(itm => {
+          const v = opListVals[itm.kode_item]; if (!v || v.v === '' || !Number.isFinite(Number(v.v))) return;
+          if (!document.getElementById('opl-v-' + itm.kode_item)) return;   // baris tidak tampil (kategori lain)
+          const u = itemUnits(itm).find(x => x.key === v.u) || { isi: 1 };
+          rows.push({ kode: itm.kode_item, fisik: Number(v.v) * u.isi });
+        });
+      } else {
+        tanggal = document.getElementById('opname-tanggal').value || TODAY_STR; ket = document.getElementById('opname-ket').value.trim();
+        const kode = document.getElementById('opname-kode').value, v = document.getElementById('opname-fisik').value, itm = appState.items.find(i => i.kode_item === kode);
+        if (!itm || v === '' || !Number.isFinite(Number(v))) return showToast('Isi hasil hitung fisik terlebih dahulu.', 'error');
+        const u = itemUnits(itm).find(x => x.key === document.getElementById('opname-unit').value) || { isi: 1 };
+        rows.push({ kode, fisik: Number(v) * u.isi });
+      }
+      if (!rows.length) return showToast('Belum ada barang yang diisi hasil fisiknya.', 'error');
+      opDraft = { mode: 'new', tanggal, ket, rows: rows.map(r => opMakeRow(r.kode, r.fisik, tanggal, null)) };
+      renderOpReview();
+    }
+    function opMakeRow(kode, fisik, tanggal, line) {
+      const itm = appState.items.find(i => i.kode_item === kode) || { nama_item: kode, satuan_dasar: '', faktor_konversi: 1 };
+      const sistem = itm.kode_item ? opSistem(itm, tanggal, line && line.id) : 0, sel = fisik - sistem, awal = !opHasPrior(kode, line);
+      const janggal = (sistem > 0 && Math.abs(sel) / sistem > 0.3 && Math.abs(sel) > 0) || (sistem <= 0 && fisik > Number(itm.faktor_konversi || 1) * 100);
+      return { id: line ? line.id : null, kode, nama: itm.nama_item, satuan: itm.satuan_dasar, sistem, fisik, awal, janggal, putih: opIsOwner() && awal && sel !== 0, price: getUnitPrice(kode) };
+    }
+    function renderOpReview() {
+      const d = opDraft, owner = opIsOwner(), approve = d.mode === 'approve';
+      document.getElementById('opr-title').textContent = approve ? 'Tinjau & Putuskan Opname' : 'Review Opname';
+      document.getElementById('opr-meta').textContent = `Tanggal ${d.tanggal}${d.ket ? ' • ' + d.ket : ''}${approve ? ' • diinput ' + (d.oleh || '-') : ''}`;
+      document.getElementById('opr-th-putih').classList.toggle('hidden', !owner);
+      document.getElementById('opr-btn-all').classList.toggle('hidden', !owner);
+      document.getElementById('opr-btn-save').classList.toggle('hidden', approve);
+      document.getElementById('opr-btn-reject').classList.toggle('hidden', !approve);
+      document.getElementById('opr-btn-approve').classList.toggle('hidden', !approve);
+      document.getElementById('opr-btn-save').textContent = owner ? 'Simpan & Terapkan' : 'Simpan (menunggu persetujuan Owner)';
+      document.getElementById('opr-body').innerHTML = d.rows.map((r, i) => {
+        const sel = r.fisik - r.sistem, t = opTone(sel);
+        const fisikCell = approve ? `<input type="number" step="any" min="0" value="${Math.round(r.fisik * 100) / 100}" onchange="opEditFisik(${i},this.value)" class="w-24 px-2 py-1 rounded-lg border border-coffee-300 text-right font-bold" />` : `${opF(r.fisik)}`;
+        const putih = !owner ? '' : (sel === 0 ? '<td class="py-2 px-3 text-center text-coffee-400">-</td>'
+          : r.awal ? '<td class="py-2 px-3 text-center"><label class="text-[10px] font-bold text-violet-800"><input type="checkbox" checked disabled> Saldo awal</label></td>'
+          : `<td class="py-2 px-3 text-center"><input type="checkbox" ${r.putih ? 'checked' : ''} onchange="opTogglePutih(${i},this.checked)"></td>`);
+        return `<tr class="${r.janggal ? 'bg-amber-50' : ''}"><td class="py-2 px-3 font-semibold">${escHtml(r.nama)}${r.janggal ? '<span class="block text-[10px] text-amber-800 font-bold">⚠ Selisih besar — periksa satuan/angka</span>' : ''}</td>
+          <td class="py-2 px-3 text-right whitespace-nowrap">${opF(r.sistem)} ${escHtml(r.satuan)}</td><td class="py-2 px-3 text-right whitespace-nowrap">${fisikCell} ${approve ? '' : escHtml(r.satuan)}</td>
+          <td class="py-2 px-3 text-right font-bold whitespace-nowrap ${sel > 0 ? 'text-sky-700' : sel < 0 ? 'text-red-700' : 'text-emerald-700'}">${sel > 0 ? '+' : ''}${opF(sel)}</td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${t[1]}">${t[0]}</span></td>${putih}</tr>`;
+      }).join('');
+      opUpdateSummary();
+      document.getElementById('modal-opname-review').classList.remove('hidden');
+    }
+    function opUpdateSummary() {
+      const d = opDraft; let lebih = 0, kurang = 0, cocok = 0, rugi = 0, putihNilai = 0;
+      d.rows.forEach(r => { const sel = r.fisik - r.sistem; if (sel > 0) lebih++; else if (sel < 0) kurang++; else cocok++;
+        if (sel !== 0) { const nilai = Math.abs(sel) * r.price; if (r.awal || r.putih) putihNilai += nilai; else if (sel < 0) rugi += nilai; } });
+      const owner = opIsOwner();
+      document.getElementById('opr-summary').innerHTML = `<p><b>${d.rows.length}</b> barang: <b class="text-emerald-700">${cocok} cocok</b>, <b class="text-sky-700">${lebih} lebih</b>, <b class="text-red-700">${kurang} kurang</b>.</p>`
+        + (owner ? `<p>Kerugian stok yang masuk keuangan (mengurangi laba, nilainya dipindah ke Dompet HPP): <b>${formatRp(Math.round(rugi))}</b>. Diputihkan / saldo awal (tanpa efek keuangan): <b>${formatRp(Math.round(putihNilai))}</b>.</p>`
+          : `<p>Opname ini akan berstatus <b>menunggu persetujuan Owner</b>. Stok belum berubah sampai disetujui; Owner yang memutuskan selisih diputihkan atau dicatat sebagai kerugian.</p>`);
+    }
+    function opTogglePutih(i, v) { opDraft.rows[i].putih = !!v; opUpdateSummary(); }
+    function opPutihAll() { opDraft.rows.forEach(r => { if (r.fisik !== r.sistem) r.putih = true; }); renderOpReview(); }
+    function opEditFisik(i, v) { const n = Number(v); if (!Number.isFinite(n) || n < 0) return renderOpReview(); opDraft.rows[i].fisik = n; renderOpReview(); }
+    // ---- menyelesaikan satu baris (hanya Owner) ----
+    function opFinalize(line, putihTick) {
+      const itm = appState.items.find(i => i.kode_item === line.kode_item); if (!itm) { line.status = 'REJECTED'; return; }
+      const sistem = opSistem(itm, line.tanggal, line.id), sel = Number(line.hasil_fisik) - sistem, awal = !opHasPrior(line.kode_item, line);
+      const putih = awal || !!putihTick, nilai = Math.abs(sel) * getUnitPrice(line.kode_item);
+      Object.assign(line, { stok_sistem: sistem, selisih: sel, awal, putih: sel !== 0 && putih, nilai_rugi: (!putih && sel < 0) ? Math.round(nilai) : 0, nilai_putih: (sel !== 0 && putih) ? Math.round(nilai) : 0,
+        status: 'APPROVED', disetujui_oleh: currentProfile.nama || currentProfile.login_id || 'Owner', disetujui_pada: new Date().toISOString() });
+    }
+    async function opSave() {
+      const d = opDraft; if (!d || d.mode !== 'new') return;
+      if (d.rows.some(r => r.janggal) && !(await askYesNo('Ada barang dengan selisih sangat besar (ditandai ⚠). Pastikan angka dan satuan fisik sudah benar. Tetap simpan?', 'Selisih besar'))) return;
+      const oleh = currentProfile.nama || currentProfile.login_id || 'Lokal', sesi = 'OPN-' + Date.now(), base = Date.now(), owner = opIsOwner();
+      const lines = d.rows.map((r, i) => ({ id: base + i, sesi_id: sesi, tanggal: d.tanggal, kode_item: r.kode, nama_item: r.nama, stok_sistem: r.sistem, hasil_fisik: r.fisik, selisih: r.fisik - r.sistem,
+        keterangan: d.ket, status: 'PENDING', putih: false, awal: false, nilai_rugi: 0, diinput_oleh: oleh }));
+      if (!Array.isArray(appState.stockOpnames)) appState.stockOpnames = [];
+      appState.stockOpnames.unshift(...lines);
+      if (owner) lines.forEach((l, i) => opFinalize(l, d.rows[i].putih));
+      Object.keys(opListVals).forEach(k => delete opListVals[k]); opListSig = '';
+      ['opname-fisik', 'opname-ket', 'opd-ket'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+      saveLocalState(); closeModal('modal-opname-review'); refreshAllViews();
+      showToast(owner ? `Opname ${lines.length} barang disimpan & diterapkan.` : `Opname ${lines.length} barang disimpan, menunggu persetujuan Owner.`);
+      if (!owner) setOpMode('riwayat');
+    }
+    // ---- persetujuan Owner ----
+    function opSessionLines(sesi) { return (appState.stockOpnames || []).filter(o => (o.sesi_id || 'lama-' + o.id) === sesi); }
+    function openOpnameApprove(sesi) {
+      if (!opIsOwner()) return showToast('Hanya Owner yang dapat menyetujui opname.', 'error');
+      const lines = opSessionLines(sesi).filter(o => o.status === 'PENDING'); if (!lines.length) return;
+      opDraft = { mode: 'approve', sesi, tanggal: lines[0].tanggal, ket: lines[0].keterangan || '', oleh: lines[0].diinput_oleh, lineIds: lines.map(l => l.id), rows: lines.map(l => opMakeRow(l.kode_item, Number(l.hasil_fisik), l.tanggal, l)) };
+      renderOpReview();
+    }
+    function opDecide(ok) {
+      const d = opDraft; if (!d || d.mode !== 'approve' || !opIsOwner()) return;
+      const lines = d.lineIds.map(id => appState.stockOpnames.find(o => o.id === id)).filter(Boolean);
+      if (!ok) { lines.forEach(l => { l.status = 'REJECTED'; l.disetujui_oleh = currentProfile.nama || 'Owner'; l.disetujui_pada = new Date().toISOString(); }); }
+      else lines.forEach((l, i) => { l.hasil_fisik = d.rows[i].fisik; opFinalize(l, d.rows[i].putih); });
+      saveLocalState(); closeModal('modal-opname-review'); refreshAllViews();
+      showToast(ok ? 'Opname disetujui & diterapkan.' : 'Opname ditolak (tidak mengubah stok).', ok ? 'success' : 'info');
+    }
+    function voidOpnameSession(sesi) {
+      opSessionLines(sesi).forEach(l => { if (l.status === 'APPROVED') { l.status = 'VOID'; l.disetujui_oleh = currentProfile.nama || 'Owner'; } });
+      saveLocalState(); refreshAllViews(); showToast('Opname dibatalkan. Stok dan kerugian dikembalikan.', 'info');
+    }
+    function renderOpSessions() {
+      const box = document.getElementById('op-session-list'); if (!box) return;
+      const groups = {}; (appState.stockOpnames || []).forEach(o => { const k = o.sesi_id || 'lama-' + o.id; (groups[k] = groups[k] || []).push(o); });
+      const list = Object.entries(groups).sort((a, b) => (b[1][0].tanggal || '').localeCompare(a[1][0].tanggal || '') || String(b[0]).localeCompare(String(a[0])));
+      const stTone = { PENDING: ['Menunggu persetujuan', 'bg-amber-100 text-amber-900'], APPROVED: ['Disetujui', 'bg-emerald-100 text-emerald-800'], REJECTED: ['Ditolak', 'bg-red-100 text-red-800'], VOID: ['Dibatalkan', 'bg-coffee-200 text-coffee-800'] };
+      box.innerHTML = list.length ? list.map(([sesi, ls]) => {
+        const l0 = ls[0], legacy = !l0.status, st = stTone[l0.status] || ['Data lama', 'bg-coffee-100 text-coffee-800'];
+        const rugi = ls.reduce((a, o) => a + Number(o.nilai_rugi || 0), 0), putih = ls.reduce((a, o) => a + Number(o.nilai_putih || 0), 0);
+        const rows = ls.map(o => { const sel = o.status === 'APPROVED' || !o.status ? Number(o.selisih ?? (Number(o.hasil_fisik) - Number(o.stok_sistem))) : Number(o.hasil_fisik) - Number(o.stok_sistem), t = opTone(sel);
+          return `<tr><td class="py-1.5 px-2 font-semibold">${escHtml(o.nama_item)}</td><td class="py-1.5 px-2 text-right">${opF(o.stok_sistem)}</td><td class="py-1.5 px-2 text-right font-bold">${opF(o.hasil_fisik)}</td><td class="py-1.5 px-2 text-right font-bold ${sel > 0 ? 'text-sky-700' : sel < 0 ? 'text-red-700' : 'text-emerald-700'}">${sel > 0 ? '+' : ''}${opF(sel)}</td><td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t[1]}">${t[0]}</span>${o.awal ? ' <span class="text-[10px] text-violet-800 font-bold">saldo awal</span>' : o.putih ? ' <span class="text-[10px] text-violet-800 font-bold">diputihkan</span>' : ''}</td></tr>`; }).join('');
+        const acts = (opIsOwner() && l0.status === 'PENDING') ? `<button type="button" onclick="openOpnameApprove('${sesi}')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] min-h-0">Tinjau &amp; Putuskan</button>`
+          : (opIsOwner() && l0.status === 'APPROVED') ? `<button type="button" onclick="voidOpnameSession('${sesi}')" class="text-red-600 hover:underline font-bold text-[11px] min-h-0">Batalkan</button>` : '';
+        return `<div class="rounded-xl border border-coffee-200 p-3 space-y-1.5"><div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-coffee-900">${l0.tanggal}</b> <span class="text-coffee-500">• ${ls.length} barang${l0.diinput_oleh ? ' • oleh ' + escHtml(l0.diinput_oleh) : ''}</span> <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${st[1]}">${st[0]}</span></div>${acts}</div>
+          ${l0.status === 'APPROVED' ? `<p class="text-[11px] text-coffee-700">Kerugian dicatat <b>${formatRp(rugi)}</b> • diputihkan/saldo awal <b>${formatRp(putih)}</b></p>` : ''}${legacy ? '<p class="text-[11px] text-coffee-500">Catatan lama: menyesuaikan stok awal master saat itu.</p>' : ''}
+          <details><summary class="cursor-pointer text-[11px] font-bold text-sky-800">Lihat rincian</summary><div class="overflow-x-auto mt-1"><table class="w-full min-w-[420px] text-xs"><thead><tr class="bg-coffee-50"><th class="py-1 px-2 text-left">Barang</th><th class="py-1 px-2 text-right">Sistem</th><th class="py-1 px-2 text-right">Fisik</th><th class="py-1 px-2 text-right">Selisih</th><th class="py-1 px-2 text-left">Status</th></tr></thead><tbody class="divide-y divide-coffee-100">${rows}</tbody></table></div></details></div>`;
+      }).join('') : '<p class="text-coffee-500 text-center py-5">Belum ada catatan opname.</p>';
     }
 
     // =========================================================================
@@ -5808,7 +5958,7 @@
     // MESIN KEUANGAN (urutan: Laba Kotor -> alokasi cadangan -> biaya tetap -> kekurangan dari cadangan -> defisit / profit)
     // =========================================================================
     function financeMonths() {
-      const rows = [...(appState.sales || []), ...(appState.attendance || []), ...(appState.expenses || []), ...(appState.wasteLogs || [])];
+      const rows = [...(appState.sales || []), ...(appState.attendance || []), ...(appState.expenses || []), ...(appState.wasteLogs || []), ...(appState.stockOpnames || [])];
       const months = [...new Set(rows.map(r => (r.tanggal || '').slice(0, 7)).filter(v => /^\d{4}-\d{2}$/.test(v)))];
       if (months.length && !months.includes(CURRENT_MONTH)) months.push(CURRENT_MONTH);
       return months.sort();
@@ -5825,10 +5975,11 @@
         .reduce((a, ex) => a + Number(ex.nominal || 0), 0);
       const waste = (appState.wasteLogs || []).filter(r => r.tanggal && r.tanggal.startsWith(m))
         .reduce((a, r) => a + Number(r.qty_keluar_dasar || 0) * getUnitPrice(r.kode_item), 0);
+      const rugiOpname = (appState.stockOpnames || []).filter(o => o.status === 'APPROVED' && !o.putih && o.tanggal && o.tanggal.startsWith(m)).reduce((a, o) => a + Number(o.nilai_rugi || 0), 0);
       const gajiPokok = Number(pay.hakPokok || 0) + Number(pay.hakMakan || 0), bonus = Number(pay.hakBonus || 0);
       const payroll = Number(pay.totalHak || 0);
-      return { m, omzet, hpp, cup, lk: omzet - hpp, fixed, gajiPokok, bonus, payroll, bop, waste, bonusRate: Number(pay.bonusRate || 0),
-        sisaGaji: Number(pay.sisaBelumDibayar || 0), biaya: fixed + payroll + bop + waste };
+      return { m, omzet, hpp, cup, lk: omzet - hpp, fixed, gajiPokok, bonus, payroll, bop, waste, rugiOpname, bonusRate: Number(pay.bonusRate || 0),
+        sisaGaji: Number(pay.sisaBelumDibayar || 0), biaya: fixed + payroll + bop + waste + rugiOpname };
     }
     function computeFinanceEngine() {
       const st = appState.settings || {}, w = appState.walletInitial || {};
@@ -5837,7 +5988,7 @@
       let reserve = 0, earmarked = 0, deficit = 0, profitTotal = 0, allocTotal = 0, coverTotal = 0;
       const expsAll = appState.expenses || [];
       let lkRun = Number(w.gross || 0) - expsAll.filter(e => e.jenis === 'PENGEMBALIAN_MODAL' && e.dompet === 'Dompet Laba Kotor').reduce((a, e) => a + Number(e.nominal || 0), 0);
-      let loopFromLK = 0, loopFromRes = 0, loopOver = 0;
+      let loopFromLK = 0, loopFromRes = 0, loopOver = 0, lossTotal = 0;
       const rows = financeMonths().map(m => {
         const x = financeMonthInputs(m);
         const cap = capMonths > 0 && (x.fixed + x.payroll) > 0 ? capMonths * (x.fixed + x.payroll) : Infinity;
@@ -5852,7 +6003,8 @@
         else { cover = Math.min(Math.max(0, reserve - earmarked), -net); earmarked += cover; deficit = -net - cover; }
         profitTotal += profit; allocTotal += alloc; coverTotal += cover;
         // arus uang bulan ini: laba kotor masuk, lalu gaji/BOP yang dibayar bulan ini keluar (Laba Kotor dulu, lalu Cadangan)
-        lkRun += x.lk - alloc;
+        lossTotal += x.waste + x.rugiOpname;   // barang terbuang/hilang: nilainya dipindah dari Laba Kotor ke Dompet HPP untuk belanja ulang
+        lkRun += x.lk - alloc - (x.waste + x.rugiOpname);
         const paidM = expsAll.filter(e => (e.jenis === 'GAJI' || e.jenis === 'BOP') && (e.tanggal || '').startsWith(m)).reduce((a, e) => a + Number(e.nominal || 0), 0);
         const dLK = Math.min(paidM, Math.max(0, lkRun)); lkRun -= dLK;
         const dRes = Math.min(paidM - dLK, reserve); reserve -= dRes; earmarked = Math.min(earmarked, reserve);
@@ -5873,10 +6025,10 @@
       const overdraw = loopOver - fromInit;                    // masih kurang: berarti memakai uang pos lain
       const fromLK = loopFromLK, fromRes = loopFromRes + fromInit;
       const reserveFinal = reserve, earmarkedLeft = Math.max(0, Math.min(earmarked, reserve));
-      const lkPool = Number(w.gross || 0) + gp - allocTotal - kembali('Dompet Laba Kotor');
+      const lkPool = Number(w.gross || 0) + gp - allocTotal - kembali('Dompet Laba Kotor') - lossTotal;
       const resPool = initRes + reserve + loopFromRes;        // total masuk ke cadangan (sebelum dipakai)
       const base = {
-        'Dompet HPP': Number(w.hpp || 0) + hppAll + sum(inv, i => i.dompet === 'Dompet HPP') - sum(exps, e => e.jenis === 'HPP') - kembali('Dompet HPP'),
+        'Dompet HPP': Number(w.hpp || 0) + hppAll + lossTotal + sum(inv, i => i.dompet === 'Dompet HPP') - sum(exps, e => e.jenis === 'HPP') - kembali('Dompet HPP'),
         'Dompet Operasional': initRes - fromInit + reserve,
         'Dompet Laba Kotor': lkPool - fromLK - overdraw,
         'Dompet Bersih': modalTambahan + profitTotal - sum(exps, e => e.jenis === 'TARIK_BERSIH') - kembali('Dompet Bersih')
@@ -5884,7 +6036,7 @@
       const preTransfer = { ...base };
       Object.keys(base).forEach(k => { base[k] += sum(wt, t => t.ke === k) - sum(wt, t => t.dari === k); });
       const cur = rows.find(r => r.m === CURRENT_MONTH) || null;
-      return { rows, cur, pct, capMonths, reserve: reserveFinal, earmarkedLeft, paidCosts, fromLK, fromRes, overdraw, deficit, profitTotal, allocTotal, coverTotal, modalTambahan, wallets: base, preTransfer,
+      return { rows, cur, pct, capMonths, lossTotal, reserve: reserveFinal, earmarkedLeft, paidCosts, fromLK, fromRes, overdraw, deficit, profitTotal, allocTotal, coverTotal, modalTambahan, wallets: base, preTransfer,
         totalInvest: sum(inv, () => true), totalKembali: sum(exps, e => e.jenis === 'PENGEMBALIAN_MODAL') };
     }
     function getKasRealTotal() {
@@ -6226,6 +6378,7 @@
         sales.forEach(sl=>{const v=saleHpp(sl);add(sl.tanggal,'HPP dari penjualan',sl.no_struk||sl.id,v,0);balance+=v;});
         invFor('Dompet HPP').forEach(i=>{add(i.tanggal,'Investasi dana masuk',i.no_investasi||i.id,i.nominal,0);balance+=Number(i.nominal||0);});
         expFor(ex=>ex.jenis==='HPP').forEach(ex=>{add(ex.tanggal,'Belanja HPP',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
+        { const E = computeFinanceEngine(); E.rows.forEach(r=>{ const l=r.waste+r.rugiOpname; if (l) { add(r.m,'Kerugian stok (waste/RnD/opname) — diganti dari Laba Kotor untuk belanja ulang','KERUGIAN-'+r.m,l,0); balance+=l; } }); }
         expFor(ex=>ex.jenis==='PENGEMBALIAN_MODAL'&&ex.dompet==='Dompet HPP').forEach(ex=>{add(ex.tanggal,'Pengembalian modal owner',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
       } else if (walletKey === 'ops') {
         title='Dompet Cadangan'; opening=Number(w.ops||0); balance=opening;
@@ -6239,6 +6392,7 @@
         sales.forEach(sl=>{const v=saleTotal(sl)-saleHpp(sl);add(sl.tanggal,'Laba kotor penjualan',sl.no_struk||sl.id,Math.max(0,v),Math.max(0,-v));balance+=v;});
         const E = computeFinanceEngine();
         E.rows.forEach(r=>{ if (r.alloc) { add(r.m,'Alokasi ke Dompet Cadangan','ALOKASI-'+r.m,0,r.alloc); balance-=r.alloc; } });
+        E.rows.forEach(r=>{ const l=r.waste+r.rugiOpname; if (l) { add(r.m,'Kerugian stok (waste/RnD/opname) dipindah ke Dompet HPP','KERUGIAN-'+r.m,0,l); balance-=l; } });
         const payLK = E.fromLK + E.overdraw; if (payLK) { add(TODAY_STR,'Pembayaran gaji, biaya tetap & BOP yang sudah dibayar (diambil dari laba kotor dulu)','BAYAR-BIAYA',0,payLK); balance-=payLK; }
         expFor(ex=>ex.jenis==='PENGEMBALIAN_MODAL'&&ex.dompet==='Dompet Laba Kotor').forEach(ex=>{add(ex.tanggal,'Pengembalian modal owner',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
         formula='Saldo awal + laba kotor penjualan - alokasi cadangan - gaji/biaya yang sudah dibayar = saldo. Kewajiban yang belum dibayar belum mengurangi saldo ini (lihat papan Pemenuhan Biaya).';
@@ -6334,7 +6488,7 @@
         <p class="text-xs font-semibold text-coffee-900">${status}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-coffee-800">
           <div class="space-y-1 bg-white/70 rounded-xl p-2.5 border border-coffee-100"><p class="font-bold text-coffee-900">Kebutuhan bulan ini</p>
-            ${line('Biaya tetap & penyusutan', formatRp(r.fixed))}${line('Gaji pokok + uang makan', formatRp(r.gajiPokok))}${line('Bonus per cup (naik sesuai cup)', formatRp(r.bonus))}${line('BOP lain', formatRp(r.bop))}${line('Waste & RnD', formatRp(r.waste))}${r.deficitPrev > 0 ? line('Defisit bulan lalu', formatRp(r.deficitPrev), 'text-rose-700') : ''}
+            ${line('Biaya tetap & penyusutan', formatRp(r.fixed))}${line('Gaji pokok + uang makan', formatRp(r.gajiPokok))}${line('Bonus per cup (naik sesuai cup)', formatRp(r.bonus))}${line('BOP lain', formatRp(r.bop))}${line('Waste, RnD & kerugian stok', formatRp(r.waste + r.rugiOpname))}${r.deficitPrev > 0 ? line('Defisit bulan lalu', formatRp(r.deficitPrev), 'text-rose-700') : ''}
             ${line('Total kebutuhan', formatRp(need), 'border-t border-coffee-200 pt-1 text-coffee-900')}</div>
           <div class="space-y-1 bg-white/70 rounded-xl p-2.5 border border-coffee-100"><p class="font-bold text-coffee-900">Sumber dana</p>
             ${line('Laba kotor bulan ini', formatRp(r.lk))}${line(`Disisihkan ke cadangan (${E.pct}%)`, '-' + formatRp(r.alloc))}${line('Tersedia untuk biaya', formatRp(r.avail), 'border-t border-coffee-200 pt-1')}
@@ -6932,7 +7086,8 @@
       const labaKotor = totalOmzet - totalHppSold;
       const pay = getDashboardPayrollSummary(salesMonth);
       const wasteMonth = appState.wasteLogs.filter(w => isWithinDashboardRange(w.tanggal));
-      const wasteLoss = wasteMonth.reduce((sum, w) => sum + (Number(w.qty_keluar_dasar) * getUnitPrice(w.kode_item)), 0);
+      const wasteLoss = wasteMonth.reduce((sum, w) => sum + (Number(w.qty_keluar_dasar) * getUnitPrice(w.kode_item)), 0)
+        + (appState.stockOpnames || []).filter(o => o.status === 'APPROVED' && !o.putih && isWithinDashboardRange(o.tanggal)).reduce((a, o) => a + Number(o.nilai_rugi || 0), 0);
 
       const bopMonth = appState.expenses
         .filter(ex => ex.jenis === 'BOP' && !ex.fixedCostBillId && isWithinDashboardRange(ex.tanggal))
@@ -7872,6 +8027,8 @@
       (appState.sales || []).forEach(sl => (sl.details || []).forEach(det => { const line = recipeLineAt(det.kode_menu, k, sl.tanggal); if (line) mv.push({ t: sl.tanggal || '', o: 0, grp: 'JUAL', qty: -Number(det.qty_terjual) * Number(line.qty_dasar), ket: `Penjualan ${sl.id_transaksi}: ${det.nama_menu} ×${det.qty_terjual} (@${Number(line.qty_dasar).toLocaleString('id-ID')} ${item.satuan_dasar})`, ref: { type: 'sale', id: sl.id_transaksi } }); }));
       (appState.wasteLogs || []).filter(w => w.kode_item === k).forEach(w => mv.push({ t: w.tanggal || '', o: Number(w.id) || 0, grp: 'WASTE', qty: -Number(w.qty_keluar_dasar || 0),
         ket: w.kategori_penggunaan === 'RND' ? `RnD: ${w.rnd_nama || w.alasan_waste}` : `Waste: ${w.alasan_waste}`, ref: w.kategori_penggunaan === 'RND' ? null : { type: 'waste', id: w.id } }));
+      (appState.stockOpnames || []).filter(o => o.status === 'APPROVED' && o.kode_item === k && Number(o.selisih || 0) !== 0).forEach(o => mv.push({ t: o.tanggal || '', o: Number(o.id) || 0, grp: 'OPNAME', qty: Number(o.selisih),
+        ket: `Opname: sistem ${Number(o.stok_sistem).toLocaleString('id-ID')} → fisik ${Number(o.hasil_fisik).toLocaleString('id-ID')}${o.awal ? ' • saldo awal stok' : ''}${o.putih ? ' • diputihkan (tanpa efek keuangan)' : (Number(o.selisih) < 0 ? ` • kerugian ${formatRp(o.nilai_rugi || 0)}` : '')}`, ref: null }));
       mv.sort((a, b) => (a.t || '').localeCompare(b.t || '') || a.o - b.o);
       let run = Number(item.stok_awal || 0);
       mv.forEach(m => { run += m.qty; m.saldo = run; });
@@ -7896,7 +8053,7 @@
       const box = (l, v, c = 'text-coffee-900') => `<div class="rounded-xl border border-coffee-200 bg-coffee-50 p-2"><p class="text-[10px] font-semibold text-coffee-600">${l}</p><p class="font-display font-extrabold text-sm ${c}">${v}</p></div>`;
       document.getElementById('ih-summary').innerHTML = `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box('Stok sekarang', `${f(st.stokAkhirDasar)} ${u}`, st.isRestock ? 'text-red-700' : 'text-emerald-700')}${box('Setara', `${f(st.stokAkhirBesar)} ${item.satuan_besar || ''}`)}${box('Harga per ' + u, formatRp(getUnitPrice(item.kode_item)))}${box('Nilai stok', formatRp(Math.max(0, st.stokAkhirDasar) * getUnitPrice(item.kode_item)))}</div>
-        <div class="rounded-xl border border-sky-200 bg-sky-50 p-2.5 text-[11px] text-sky-950"><b>Rumus stok:</b> stok awal master <b>${f(st.stokAwal)}</b> + pembelian <b class="text-emerald-700">${f(st.masukBeli)}</b> + hasil premix <b class="text-emerald-700">${f(st.masukPremix)}</b> − dipakai premix <b class="text-red-700">${f(st.keluarPremix)}</b> − penjualan (via resep) <b class="text-red-700">${f(st.keluarJual)}</b> − waste/RnD <b class="text-red-700">${f(st.keluarWaste)}</b> = <b>${f(st.stokAkhirDasar)} ${u}</b>. Stok tidak diisi manual; untuk memperbaiki, koreksi catatan pembelian/pemakaian di bawah.</div>`;
+        <div class="rounded-xl border border-sky-200 bg-sky-50 p-2.5 text-[11px] text-sky-950"><b>Rumus stok:</b> stok awal master <b>${f(st.stokAwal)}</b> + pembelian <b class="text-emerald-700">${f(st.masukBeli)}</b> + hasil premix <b class="text-emerald-700">${f(st.masukPremix)}</b> − dipakai premix <b class="text-red-700">${f(st.keluarPremix)}</b> − penjualan (via resep) <b class="text-red-700">${f(st.keluarJual)}</b> − waste/RnD <b class="text-red-700">${f(st.keluarWaste)}</b> ± opname <b>${f(st.opname)}</b> = <b>${f(st.stokAkhirDasar)} ${u}</b>. Stok tidak diisi manual; untuk memperbaiki, koreksi catatan pembelian/pemakaian di bawah.</div>`;
       const filt = document.getElementById('ih-filter').value;
       const mv = buildItemMovements(item).filter(m => filt === 'ALL' || m.grp === filt).reverse();
       const rows = mv.slice(0, 500).map(m => {
@@ -7905,8 +8062,8 @@
         else if (m.ref && m.ref.type === 'sale') act = editBtn('sale', m.ref.id);
         else if (m.ref && m.ref.type === 'waste') act = editBtn('waste', m.ref.id);
         else if (m.ref && m.ref.type === 'premix') act = editBtn('premix', m.ref.id);
-        const badge = { BELI: 'bg-sky-100 text-sky-900', PREMIX: 'bg-violet-100 text-violet-900', JUAL: 'bg-emerald-100 text-emerald-900', WASTE: 'bg-red-100 text-red-800' }[m.grp];
-        return `<tr class="${m.warn ? 'bg-amber-50' : ''}"><td class="py-2 px-3 whitespace-nowrap font-semibold">${m.t || '-'}</td><td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded ${badge} text-[10px] font-bold mr-1">${{ BELI: 'Beli', PREMIX: 'Premix', JUAL: 'Jual', WASTE: 'Waste' }[m.grp]}</span>${escHtml(m.ket)}${m.total ? ` <span class="text-coffee-500">(${formatRp(m.total)})</span>` : ''}${m.orphan ? '<br><span class="text-rose-700 font-bold">⚠ Tidak ada catatan uangnya di Keuangan (mungkin sudah dihapus). Gunakan tombol 🧹 Cek stok tanpa catatan uang di halaman Bahan &amp; Stok.</span>' : ''}${m.warn ? '<br><span class="text-amber-800 font-bold">⚠ Jumlah jauh lebih besar dari pembelian lain — mungkin salah input satuan. Tekan Edit.</span>' : ''}</td><td class="py-2 px-3 text-right font-bold whitespace-nowrap ${m.qty >= 0 ? 'text-emerald-700' : 'text-red-700'}">${m.qty >= 0 ? '+' : ''}${f(m.qty)}</td><td class="py-2 px-3 text-right font-semibold whitespace-nowrap">${f(m.saldo)}</td><td class="py-2 px-3 text-center whitespace-nowrap">${act}</td></tr>`;
+        const badge = { BELI: 'bg-sky-100 text-sky-900', PREMIX: 'bg-violet-100 text-violet-900', JUAL: 'bg-emerald-100 text-emerald-900', WASTE: 'bg-red-100 text-red-800', OPNAME: 'bg-amber-100 text-amber-900' }[m.grp];
+        return `<tr class="${m.warn ? 'bg-amber-50' : ''}"><td class="py-2 px-3 whitespace-nowrap font-semibold">${m.t || '-'}</td><td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded ${badge} text-[10px] font-bold mr-1">${{ BELI: 'Beli', PREMIX: 'Premix', JUAL: 'Jual', WASTE: 'Waste', OPNAME: 'Opname' }[m.grp]}</span>${escHtml(m.ket)}${m.total ? ` <span class="text-coffee-500">(${formatRp(m.total)})</span>` : ''}${m.orphan ? '<br><span class="text-rose-700 font-bold">⚠ Tidak ada catatan uangnya di Keuangan (mungkin sudah dihapus). Gunakan tombol 🧹 Cek stok tanpa catatan uang di halaman Bahan &amp; Stok.</span>' : ''}${m.warn ? '<br><span class="text-amber-800 font-bold">⚠ Jumlah jauh lebih besar dari pembelian lain — mungkin salah input satuan. Tekan Edit.</span>' : ''}</td><td class="py-2 px-3 text-right font-bold whitespace-nowrap ${m.qty >= 0 ? 'text-emerald-700' : 'text-red-700'}">${m.qty >= 0 ? '+' : ''}${f(m.qty)}</td><td class="py-2 px-3 text-right font-semibold whitespace-nowrap">${f(m.saldo)}</td><td class="py-2 px-3 text-center whitespace-nowrap">${act}</td></tr>`;
       }).join('');
       document.getElementById('ih-body').innerHTML = rows || '<tr><td colspan="5" class="py-5 text-center text-coffee-500">Belum ada pergerakan.</td></tr>';
     }
@@ -8452,6 +8609,7 @@
         deleteFixedCostItem: 'Hapus biaya tetap ini dari daftar?',
         deleteFixedCostBill: 'Hapus tagihan biaya tetap ini beserta catatan pembayarannya?',
         deleteExpenseItem: 'Hapus catatan pengeluaran ini? Saldo dompet dan kas ikut berubah. Jika ini belanja bahan, stok bahan juga berkurang.',
+        voidOpnameSession: 'Batalkan opname ini? Penyesuaian stok dan kerugian yang tercatat akan dikembalikan.',
         deleteWaste: 'Hapus catatan waste ini? Stok akan ikut berubah.',
         deleteRnd: 'Hapus racikan RnD ini? Stok bahan akan kembali.',
         deleteAsset: 'Hapus aset ini?',
@@ -8479,7 +8637,7 @@
     const OWNER_ONLY_FNS = [
       'openItemModal', 'openMenuModal', 'openPremixModal', 'openRecipeLineModal',
       'saveAppSettings', 'saveMasterItemForm', 'saveMenuForm', 'savePremixForm', 'saveRecipeLineForm',
-      'saveWalletInitialBalances', 'openOrphanPurchases', 'deleteOrphanPurchases', 'setCapitalMode', 'submitPengembalianModal', 'submitCashTransfer', 'submitExpenseGaji',
+      'saveWalletInitialBalances', 'openOpnameApprove', 'opDecide', 'voidOpnameSession', 'openOrphanPurchases', 'deleteOrphanPurchases', 'setCapitalMode', 'submitPengembalianModal', 'submitCashTransfer', 'submitExpenseGaji',
       'submitInvestasiDana', 'submitSdmSalaryPayment', 'submitWalletTransfer', 'submitWithdrawProfit',
       'openResetDataModal', 'confirmResetERPData', 'exportERPData',
       'saveEmployeeForm', 'deleteVariantFromDetail', 'addVariantFromDetail', 'openEmpUpdate', 'saveEmpUpdate', 'deleteEmployee', 'linkEmployeeAccount', 'changeEmployeeRole', 'unlinkEmployeeAccount',
