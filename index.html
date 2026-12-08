@@ -879,6 +879,7 @@
             <option value="Kemasan">Kemasan</option>
             <option value="Premix">Premix</option>
           </select>
+          <button type="button" id="btn-orphan" onclick="openOrphanPurchases()" class="hidden touch-btn px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition">🧹 Cek stok tanpa catatan uang</button>
           <button type="button" onclick="openItemModal()" class="touch-btn px-4 py-2 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white text-xs font-bold shadow transition">
             + Tambah Barang
           </button>
@@ -2228,6 +2229,18 @@
   <!-- ===================================================================== -->
 
   <!-- Modal: Detail Menu + riwayat penjualan -->
+  <div id="modal-orphan" class="hidden fixed inset-0 z-[63] bg-black/50 p-3 overflow-y-auto flex items-start sm:items-center justify-center" onclick="if(event.target===this)closeModal('modal-orphan')">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-5 space-y-3 shadow-xl border border-amber-200 my-auto">
+      <div class="flex items-start justify-between gap-3"><div><h3 class="font-display font-extrabold text-base text-coffee-900">Pembelian Stok Tanpa Catatan Uang</h3>
+        <p class="text-[11px] text-coffee-600 mt-0.5">Pembelian di bawah ini menambah stok, tetapi pengeluaran uangnya sudah tidak ada di Keuangan (kemungkinan sudah dihapus sebelum perbaikan v19). Hapus yang memang tidak seharusnya ada agar stok kembali benar.</p></div>
+        <button type="button" onclick="closeModal('modal-orphan')" class="touch-btn px-3 py-1.5 rounded-lg bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-xs">Tutup</button></div>
+      <div class="overflow-x-auto max-h-[55vh] overflow-y-auto rounded-xl border border-coffee-100"><table class="w-full min-w-[480px] text-left border-collapse text-xs">
+        <thead class="sticky top-0"><tr class="bg-coffee-100 text-coffee-900 border-b border-coffee-200"><th class="py-2 px-2 w-8"></th><th class="py-2 px-2 font-bold">Tanggal</th><th class="py-2 px-2 font-bold">Bahan</th><th class="py-2 px-2 text-right font-bold">Jumlah</th><th class="py-2 px-2 text-right font-bold">Total</th></tr></thead>
+        <tbody id="orphan-body" class="divide-y divide-coffee-100"></tbody></table></div>
+      <div class="flex gap-2"><button type="button" onclick="closeModal('modal-orphan')" class="touch-btn flex-1 py-2.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-sm">Biarkan</button>
+        <button type="button" onclick="deleteOrphanPurchases()" class="touch-btn flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm">Hapus yang dicentang</button></div>
+    </div>
+  </div>
   <div id="modal-item-hist" class="hidden fixed inset-0 z-[62] bg-black/50 p-3 overflow-y-auto flex items-start sm:items-center justify-center" onclick="if(event.target===this)closeModal('modal-item-hist')">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-5 space-y-3 shadow-xl border border-coffee-200 my-auto">
       <div class="flex items-start justify-between gap-3 border-b border-coffee-100 pb-3">
@@ -4989,6 +5002,7 @@
       const filterCat = document.getElementById('stock-filter-kategori').value;
       if (!tbody) return;
 
+      { const ob = document.getElementById('btn-orphan'); if (ob) { const n = (currentRole === 'owner') ? orphanPurchases().length : 0; ob.classList.toggle('hidden', n === 0); ob.textContent = `🧹 Cek stok tanpa catatan uang (${n})`; } }
       const list = appState.items.filter(i => filterCat === 'ALL' || i.kategori === filterCat);
       tbody.innerHTML = list.map(item => {
         const st = computeStockForItem(item, activeMonth);
@@ -7852,7 +7866,7 @@
       const k = item.kode_item, mv = [];
       const nm = kode => { const x = (appState.items || []).find(i => i.kode_item === kode); return x ? x.nama_item : kode; };
       (appState.purchases || []).filter(p => p.kode_item === k).forEach(p => mv.push({ t: p.tanggal || '', o: Number(p.id) || 0, grp: 'BELI', qty: Number(p.qty_masuk_dasar || 0),
-        ket: `Belanja${p.no_nota ? ' • nota ' + p.no_nota : ''}`, ref: { type: 'purchase', id: p.id }, total: Number(p.total_harga_beli || 0) }));
+        ket: `Belanja${p.no_nota ? ' • nota ' + p.no_nota : ''}`, ref: { type: 'purchase', id: p.id }, total: Number(p.total_harga_beli || 0), orphan: !purchaseHasExpense(p) }));
       (appState.premixBatches || []).filter(b => b.kode_premix === k).forEach(b => { const h = Number(b.qty_hasil_dasar); mv.push({ t: b.tanggal || '', o: 0, grp: 'PREMIX', qty: h > 0 ? h : Number(b.jumlah_batch || 0) * Number(item.faktor_konversi || 1), ket: `Hasil produksi premix ${b.id_batch}`, ref: { type: 'premix', id: b.id_batch } }); });
       (appState.premixBatchDetails || []).filter(d => d.kode_bahan === k).forEach(d => { const b = (appState.premixBatches || []).find(x => x.id_batch === d.id_batch); if (b) mv.push({ t: b.tanggal || '', o: 0, grp: 'PREMIX', qty: -Number(d.qty_pakai_dasar || 0), ket: `Dipakai produksi ${nm(b.kode_premix)} (${b.id_batch})`, ref: { type: 'premix', id: b.id_batch } }); });
       (appState.sales || []).forEach(sl => (sl.details || []).forEach(det => { const line = recipeLineAt(det.kode_menu, k, sl.tanggal); if (line) mv.push({ t: sl.tanggal || '', o: 0, grp: 'JUAL', qty: -Number(det.qty_terjual) * Number(line.qty_dasar), ket: `Penjualan ${sl.id_transaksi}: ${det.nama_menu} ×${det.qty_terjual} (@${Number(line.qty_dasar).toLocaleString('id-ID')} ${item.satuan_dasar})`, ref: { type: 'sale', id: sl.id_transaksi } }); }));
@@ -7892,7 +7906,7 @@
         else if (m.ref && m.ref.type === 'waste') act = editBtn('waste', m.ref.id);
         else if (m.ref && m.ref.type === 'premix') act = editBtn('premix', m.ref.id);
         const badge = { BELI: 'bg-sky-100 text-sky-900', PREMIX: 'bg-violet-100 text-violet-900', JUAL: 'bg-emerald-100 text-emerald-900', WASTE: 'bg-red-100 text-red-800' }[m.grp];
-        return `<tr class="${m.warn ? 'bg-amber-50' : ''}"><td class="py-2 px-3 whitespace-nowrap font-semibold">${m.t || '-'}</td><td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded ${badge} text-[10px] font-bold mr-1">${{ BELI: 'Beli', PREMIX: 'Premix', JUAL: 'Jual', WASTE: 'Waste' }[m.grp]}</span>${escHtml(m.ket)}${m.total ? ` <span class="text-coffee-500">(${formatRp(m.total)})</span>` : ''}${m.warn ? '<br><span class="text-amber-800 font-bold">⚠ Jumlah jauh lebih besar dari pembelian lain — mungkin salah input satuan. Tekan Edit.</span>' : ''}</td><td class="py-2 px-3 text-right font-bold whitespace-nowrap ${m.qty >= 0 ? 'text-emerald-700' : 'text-red-700'}">${m.qty >= 0 ? '+' : ''}${f(m.qty)}</td><td class="py-2 px-3 text-right font-semibold whitespace-nowrap">${f(m.saldo)}</td><td class="py-2 px-3 text-center whitespace-nowrap">${act}</td></tr>`;
+        return `<tr class="${m.warn ? 'bg-amber-50' : ''}"><td class="py-2 px-3 whitespace-nowrap font-semibold">${m.t || '-'}</td><td class="py-2 px-3"><span class="px-1.5 py-0.5 rounded ${badge} text-[10px] font-bold mr-1">${{ BELI: 'Beli', PREMIX: 'Premix', JUAL: 'Jual', WASTE: 'Waste' }[m.grp]}</span>${escHtml(m.ket)}${m.total ? ` <span class="text-coffee-500">(${formatRp(m.total)})</span>` : ''}${m.orphan ? '<br><span class="text-rose-700 font-bold">⚠ Tidak ada catatan uangnya di Keuangan (mungkin sudah dihapus). Gunakan tombol 🧹 Cek stok tanpa catatan uang di halaman Bahan &amp; Stok.</span>' : ''}${m.warn ? '<br><span class="text-amber-800 font-bold">⚠ Jumlah jauh lebih besar dari pembelian lain — mungkin salah input satuan. Tekan Edit.</span>' : ''}</td><td class="py-2 px-3 text-right font-bold whitespace-nowrap ${m.qty >= 0 ? 'text-emerald-700' : 'text-red-700'}">${m.qty >= 0 ? '+' : ''}${f(m.qty)}</td><td class="py-2 px-3 text-right font-semibold whitespace-nowrap">${f(m.saldo)}</td><td class="py-2 px-3 text-center whitespace-nowrap">${act}</td></tr>`;
       }).join('');
       document.getElementById('ih-body').innerHTML = rows || '<tr><td colspan="5" class="py-5 text-center text-coffee-500">Belum ada pergerakan.</td></tr>';
     }
@@ -7928,6 +7942,28 @@
       });
     }
 
+
+    // ===== Pembelian stok yang catatan uangnya sudah tidak ada ("yatim") =====
+    function purchaseHasExpense(p) {
+      return (appState.expenses || []).some(e => e.jenis === 'HPP' && (e.purchase_id === p.id || (!e.purchase_id && findPurchaseForExpense(e) === p)));
+    }
+    function orphanPurchases() { return (appState.purchases || []).filter(p => !purchaseHasExpense(p)); }
+    function openOrphanPurchases() {
+      const list = orphanPurchases().sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+      const nm = k => { const i = (appState.items || []).find(x => x.kode_item === k); return i ? `${i.nama_item}` : k; };
+      const un = k => { const i = (appState.items || []).find(x => x.kode_item === k); return i ? i.satuan_dasar : ''; };
+      document.getElementById('orphan-body').innerHTML = list.length ? list.map(p => `<tr><td class="py-2 px-2"><input type="checkbox" class="orphan-chk" value="${p.id}"></td><td class="py-2 px-2 whitespace-nowrap">${p.tanggal || '-'}</td><td class="py-2 px-2 font-semibold">${escHtml(nm(p.kode_item))}</td><td class="py-2 px-2 text-right font-bold">+${Number(p.qty_masuk_dasar || 0).toLocaleString('id-ID')} ${escHtml(un(p.kode_item))}</td><td class="py-2 px-2 text-right">${formatRp(p.total_harga_beli || 0)}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="py-5 text-center text-coffee-500">Tidak ada. Semua pembelian stok punya catatan uang.</td></tr>';
+      document.getElementById('modal-orphan').classList.remove('hidden');
+    }
+    async function deleteOrphanPurchases() {
+      const ids = [...document.querySelectorAll('.orphan-chk:checked')].map(x => Number(x.value));
+      if (!ids.length) return showToast('Centang pembelian yang ingin dihapus.', 'error');
+      if (!(await requireDeletePassword(`Hapus ${ids.length} catatan pembelian stok tanpa catatan uang? Stok bahan akan berkurang sesuai jumlahnya.`))) return;
+      appState.purchases = (appState.purchases || []).filter(p => !ids.includes(p.id));
+      saveLocalState(); closeModal('modal-orphan'); refreshAllViews();
+      showToast(`${ids.length} catatan pembelian stok dihapus.`, 'info');
+    }
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
     }
@@ -8443,7 +8479,7 @@
     const OWNER_ONLY_FNS = [
       'openItemModal', 'openMenuModal', 'openPremixModal', 'openRecipeLineModal',
       'saveAppSettings', 'saveMasterItemForm', 'saveMenuForm', 'savePremixForm', 'saveRecipeLineForm',
-      'saveWalletInitialBalances', 'setCapitalMode', 'submitPengembalianModal', 'submitCashTransfer', 'submitExpenseGaji',
+      'saveWalletInitialBalances', 'openOrphanPurchases', 'deleteOrphanPurchases', 'setCapitalMode', 'submitPengembalianModal', 'submitCashTransfer', 'submitExpenseGaji',
       'submitInvestasiDana', 'submitSdmSalaryPayment', 'submitWalletTransfer', 'submitWithdrawProfit',
       'openResetDataModal', 'confirmResetERPData', 'exportERPData',
       'saveEmployeeForm', 'deleteVariantFromDetail', 'addVariantFromDetail', 'openEmpUpdate', 'saveEmpUpdate', 'deleteEmployee', 'linkEmployeeAccount', 'changeEmployeeRole', 'unlinkEmployeeAccount',
