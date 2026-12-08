@@ -1,5 +1,5 @@
 // Service worker Jajap Rasa Kopi. Naikkan VERSION setiap kali index.html diperbarui.
-const VERSION = 'jajap-v20';
+const VERSION = 'jajap-v21';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './config.js', './icons/icon-192.png', './icons/icon-512.png'];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
