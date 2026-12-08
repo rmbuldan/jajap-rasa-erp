@@ -6142,10 +6142,31 @@
     }
 
     function deleteExpenseItem(id) {
+      const ex = (appState.expenses || []).find(e => e.id === id);
+      if (!ex) return;
+      // Belanja bahan: hapus juga catatan stok (pembelian) yang terhubung, supaya stok ikut berkurang.
+      const p = ex.jenis === 'HPP' ? findPurchaseForExpense(ex) : null;
       appState.expenses = appState.expenses.filter(e => e.id !== id);
+      let stokMsg = '';
+      if (p) {
+        const itm = (appState.items || []).find(i => i.kode_item === p.kode_item);
+        const lastBefore = (appState.purchases || []).filter(x => x.kode_item === p.kode_item).sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || b.id - a.id)[0];
+        appState.purchases = appState.purchases.filter(x => x !== p);
+        if (itm && lastBefore === p) {
+          const prev = appState.purchases.filter(x => x.kode_item === p.kode_item && Number(x.qty_beli_besar) > 0).sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || b.id - a.id)[0];
+          if (prev) itm.harga_beli_batch = Math.round(Number(prev.total_harga_beli) / Number(prev.qty_beli_besar));
+        }
+        stokMsg = ` Stok ${itm ? itm.nama_item : p.kode_item} berkurang ${Number(p.qty_masuk_dasar).toLocaleString('id-ID')} ${itm ? itm.satuan_dasar : ''}.`;
+      } else if (ex.jenis === 'HPP' && ex.kategori === 'Belanja HPP (Daftar)') {
+        stokMsg = ' Catatan stok lama tidak ditemukan, jadi stok tidak berubah (periksa di Bahan & Stok).';
+      }
+      if (ex.fixedCostBillId) {
+        const bill = (appState.fixedCostBills || []).find(b => Number(b.id) === Number(ex.fixedCostBillId));
+        if (bill) { bill.terbayar = Math.max(0, Number(bill.terbayar || 0) - Number(ex.nominal || 0)); bill.status = bill.terbayar <= 0 ? 'UNPAID' : (bill.terbayar >= Number(bill.nominal) ? 'PAID' : 'PARTIAL'); }
+      }
       saveLocalState();
       refreshAllViews();
-      showToast('Catatan kas keluar dihapus.', 'info');
+      showToast('Catatan kas keluar dihapus.' + stokMsg, 'info');
     }
 
     // Dompet Cadangan = saldo cadangan hasil alokasi % laba kotor (dibatasi N bulan biaya tetap), dipakai menutup kekurangan biaya.
@@ -7625,8 +7646,13 @@
     function findPurchaseForExpense(ex) {
       const ps = appState.purchases || [];
       if (ex.purchase_id) { const p = ps.find(x => x.id === ex.purchase_id); if (p) return p; }
-      if (ex.kategori !== 'Belanja HPP (Daftar)') return null;
-      return ps.find(x => x.id === ex.id - 1 && x.tanggal === ex.tanggal && Math.round(Number(x.total_harga_beli)) === Math.round(Number(ex.nominal))) || null;
+      if (ex.jenis !== 'HPP' || ex.kategori !== 'Belanja HPP (Daftar)') return null;
+      const taken = new Set((appState.expenses || []).filter(e => e !== ex && e.purchase_id).map(e => e.purchase_id));
+      const cands = ps.filter(p => !taken.has(p.id) && p.tanggal === ex.tanggal && Math.round(Number(p.total_harga_beli)) === Math.round(Number(ex.nominal)));
+      const ket = String(ex.keterangan || '');
+      return cands.find(p => p.id === ex.id - 1)
+        || cands.find(p => { const it = (appState.items || []).find(i => i.kode_item === p.kode_item); return it && ket.startsWith(it.nama_item); })
+        || (cands.length === 1 ? cands[0] : null);
     }
     function editExpenseRec(ex) {
       const p = ex.jenis === 'HPP' ? findPurchaseForExpense(ex) : null;
@@ -8296,7 +8322,7 @@
         deleteInvestmentItem: 'Hapus catatan investasi dana ini?',
         deleteFixedCostItem: 'Hapus biaya tetap ini dari daftar?',
         deleteFixedCostBill: 'Hapus tagihan biaya tetap ini beserta catatan pembayarannya?',
-        deleteExpenseItem: 'Hapus catatan pengeluaran ini? Saldo dompet dan kas akan ikut berubah.',
+        deleteExpenseItem: 'Hapus catatan pengeluaran ini? Saldo dompet dan kas ikut berubah. Jika ini belanja bahan, stok bahan juga berkurang.',
         deleteWaste: 'Hapus catatan waste ini? Stok akan ikut berubah.',
         deleteRnd: 'Hapus racikan RnD ini? Stok bahan akan kembali.',
         deleteAsset: 'Hapus aset ini?',
