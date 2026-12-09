@@ -1855,7 +1855,13 @@
     <!-- =================================================================== -->
     <section id="tab-opname" class="tab-section hidden space-y-5"><div><h2 class="font-display font-bold text-lg sm:text-xl text-coffee-900">Stok Opname</h2><p class="text-xs text-coffee-600">Hitung fisik, tinjau selisih, dan (Owner) putihkan / setujui.</p></div></section>
     <section id="tab-pengeluaran" class="tab-section hidden space-y-5"></section>
-    <section id="tab-pengaturan" class="tab-section hidden space-y-5"><div><h2 class="font-display font-bold text-lg sm:text-xl text-coffee-900">Pengaturan &amp; Simulator Gaji</h2><p class="text-xs text-coffee-600">Khusus Owner.</p></div></section>
+    <section id="tab-pengaturan" class="tab-section hidden space-y-5"><div><h2 class="font-display font-bold text-lg sm:text-xl text-coffee-900">Pengaturan &amp; Simulator Gaji</h2><p class="text-xs text-coffee-600">Khusus Owner.</p></div>
+      <div class="bg-white rounded-2xl border border-coffee-200 shadow-sm p-4 sm:p-5 space-y-3">
+        <div><h3 class="font-display font-bold text-base text-coffee-900">🔐 Hak Akses per Role</h3><p class="text-xs text-coffee-600">Centang apa yang boleh dilihat/dilakukan tiap role. Owner selalu penuh. Menu Pengaturan dan Tim &amp; Akun hanya Owner. Sel abu-abu terkunci karena Operasional tidak menerima data keuangan dari server.</p></div>
+        <div class="overflow-x-auto"><table class="w-full min-w-[420px] text-xs border-collapse"><thead><tr class="bg-coffee-100 text-coffee-900"><th class="py-2 px-3 text-left font-bold">Menu / Fitur</th><th class="py-2 px-3 font-bold">Owner</th><th class="py-2 px-3 font-bold">Asisten</th><th class="py-2 px-3 font-bold">Operasional</th></tr></thead><tbody id="ra-body" class="divide-y divide-coffee-100"></tbody></table></div>
+        <div class="flex flex-wrap gap-2"><button type="button" onclick="saveRoleAccess()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-sm">Simpan Hak Akses</button>
+        <button type="button" onclick="resetRoleAccess()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-sm">Kembalikan standar</button></div>
+      </div></section>
     <section id="tab-aset" class="tab-section hidden space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -5645,7 +5651,7 @@
     }
     function confirmExpenseReview() {
       const kind = reviewKind; if (!kind) return;
-      if (kind === 'BOP' && currentRole === 'operasional') return showToast('Fitur ini hanya untuk Owner dan Asisten.', 'error');
+      if (kind === 'BOP' && !roleCan('f', 'bop_aset')) return showToast('Fitur ini tidak diizinkan untuk role Anda (diatur Owner).', 'error');
       let seq = 0; const base = Date.now(); const nid = () => base + seq++;
       let n = 0, total = 0;
       if (kind === 'HPP') {
@@ -7764,7 +7770,7 @@
     }
     function canEditType(type, rec) {
       if (currentRole === 'owner') return true;
-      if (currentRole !== 'asisten') return false;
+      if (currentRole !== 'asisten' || !roleCan('f', 'edit_riwayat')) return false;
       if (type === 'invest' || type === 'kas' || type === 'dompet') return false;
       if (type === 'exp') return !!rec && (rec.jenis === 'HPP' || rec.jenis === 'BOP');
       return true;
@@ -8484,7 +8490,9 @@
       }
     }
 
+    let raSig = '';
     function refreshAllViews() {
+      if (currentRole && JSON.stringify(((appState.settings || {}).role_access) || {}) !== raSig) applyRoleUI();
       document.querySelectorAll('.label-periode').forEach(el => { el.textContent = activeMonth; });
       populateExpenseItemDropdowns();
       renderPosMenus();
@@ -8507,6 +8515,7 @@
       renderModalHistory();
       renderAssetSection();
       renderDashboardAndWallets();
+      if (typeof renderRoleAccess === 'function') renderRoleAccess();
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -8637,16 +8646,37 @@
 
     // ===== Role: menu, mode lihat-saja, dan penjagaan fungsi khusus Owner =====
     const ROLE_LABEL = { owner: 'Owner', asisten: 'Asisten', operasional: 'Operasional' };
-    const ROLE_TABS = {
-      owner: ['pos', 'penjualan', 'ringkasan', 'resep', 'premix', 'rnd', 'stok', 'opname', 'keuangan', 'pengeluaran', 'modal', 'sdm', 'tim', 'waste', 'aset', 'dashboard', 'pengaturan'],
-      asisten: ['pos', 'penjualan', 'ringkasan', 'resep', 'premix', 'rnd', 'stok', 'opname', 'keuangan', 'pengeluaran', 'modal', 'sdm', 'waste', 'aset', 'dashboard'],
-      operasional: ['pos', 'penjualan', 'ringkasan', 'resep', 'premix', 'rnd', 'stok', 'opname', 'pengeluaran', 'sdm', 'waste', 'dashboard']
-    };
+    // ===== Hak akses per role (diatur Owner di Pengaturan; tersimpan di settings.role_access) =====
+    const MENU_DEFS = [
+      ['dashboard', 'Dashboard'], ['pos', 'Kasir & POS'], ['penjualan', 'Riwayat & Total Penjualan'], ['premix', 'Produksi Premix'], ['waste', 'Waste & Kalibrasi'], ['rnd', 'RnD (Meracik)'],
+      ['ringkasan', 'Ringkasan Produk & HPP'], ['resep', 'Resep'], ['stok', 'Bahan & Stok'], ['opname', 'Stok Opname'],
+      ['keuangan', 'Keuangan'], ['pengeluaran', 'Pengeluaran (belanja, BOP, tagihan)'], ['modal', 'Modal & Arus Dana'], ['aset', 'Aset & Peralatan'], ['sdm', 'Absensi & Gaji']];
+    const FEAT_DEFS = [
+      ['lihat_laba', 'Lihat laba, HPP, kas & dompet pada Dashboard/Kasir'],
+      ['lihat_gaji', 'Lihat rincian gaji & riwayat penggajian'],
+      ['edit_riwayat', 'Edit riwayat input (koreksi salah input)'],
+      ['bop_aset', 'Input BOP, bayar tagihan biaya tetap & kelola aset']];
+    // Operasional tidak menerima data keuangan dari server, jadi sel ini dikunci "tidak".
+    const RA_LOCKED = { operasional: { m: ['keuangan', 'modal', 'aset'], f: ['lihat_laba', 'lihat_gaji', 'edit_riwayat', 'bop_aset'] } };
+    const RA_OPS_MENUS = ['dashboard', 'pos', 'penjualan', 'premix', 'waste', 'rnd', 'ringkasan', 'resep', 'stok', 'opname', 'pengeluaran', 'sdm'];
+    function raDefault(role) {
+      const m = {}, f = {};
+      MENU_DEFS.forEach(([k]) => { m[k] = role === 'asisten' ? true : RA_OPS_MENUS.includes(k); });
+      FEAT_DEFS.forEach(([k]) => { f[k] = role === 'asisten'; });
+      return { m, f };
+    }
+    function roleAccess(role) {
+      const d = raDefault(role), saved = ((appState.settings || {}).role_access || {})[role] || {};
+      const m = { ...d.m, ...(saved.m || {}) }, f = { ...d.f, ...(saved.f || {}) }, lk = RA_LOCKED[role];
+      if (lk) { lk.m.forEach(k => { m[k] = false; }); lk.f.forEach(k => { f[k] = false; }); }
+      return { m, f };
+    }
+    function roleCan(kind, key) { if (!currentRole || currentRole === 'owner') return true; const ra = roleAccess(currentRole); return !!(ra[kind] || {})[key]; }
     // Fungsi yang mengubah master/keuangan/pengaturan: hanya Owner (tombol disembunyikan + fungsi diblokir).
     const OWNER_ONLY_FNS = [
       'openItemModal', 'openMenuModal', 'openPremixModal', 'openRecipeLineModal',
       'saveAppSettings', 'saveMasterItemForm', 'saveMenuForm', 'savePremixForm', 'saveRecipeLineForm',
-      'saveWalletInitialBalances', 'openOpnameApprove', 'opDecide', 'voidOpnameSession', 'openOrphanPurchases', 'deleteOrphanPurchases', 'setCapitalMode', 'submitPengembalianModal', 'submitCashTransfer', 'submitExpenseGaji',
+      'saveWalletInitialBalances', 'saveRoleAccess', 'resetRoleAccess', 'openOpnameApprove', 'opDecide', 'voidOpnameSession', 'openOrphanPurchases', 'deleteOrphanPurchases', 'setCapitalMode', 'submitPengembalianModal', 'submitCashTransfer', 'submitExpenseGaji',
       'submitInvestasiDana', 'submitSdmSalaryPayment', 'submitWalletTransfer', 'submitWithdrawProfit',
       'openResetDataModal', 'confirmResetERPData', 'exportERPData',
       'saveEmployeeForm', 'deleteVariantFromDetail', 'addVariantFromDetail', 'openEmpUpdate', 'saveEmpUpdate', 'deleteEmployee', 'linkEmployeeAccount', 'changeEmployeeRole', 'unlinkEmployeeAccount',
@@ -8655,15 +8685,16 @@
       'deleteWaste', 'deleteAsset', 'deleteRnd'
     ];
     function isOwner() { return currentRole === 'owner'; }
-    function canOpenTab(t) { return !currentRole || (ROLE_TABS[currentRole] || []).includes(t); }
+    function canOpenTab(t) { if (!currentRole || currentRole === 'owner') return true; if (t === 'tim' || t === 'pengaturan') return false; return roleCan('m', t); }
 
-    // Boleh untuk Owner dan Asisten, tidak untuk Operasional.
-    const NON_OPS_FNS = ['openRecEdit', 'openAssetModal', 'saveAssetForm', 'toggleAssetInFixedCost', 'toggleFixedCostActive', 'submitFixedCostItem',
-      'submitExpenseBop', 'openFixedCostPay', 'openFixedCostPayForMaster', 'submitFixedCostPay', 'setFcPayMode'];
-    (function installNonOpsGuard() {
+    // Fungsi per fitur (boleh bila fitur dicentang untuk role-nya; Owner selalu boleh).
+    const FN_FEAT = { openRecEdit: 'edit_riwayat', openAssetModal: 'bop_aset', saveAssetForm: 'bop_aset', toggleAssetInFixedCost: 'bop_aset', toggleFixedCostActive: 'bop_aset',
+      submitFixedCostItem: 'bop_aset', submitExpenseBop: 'bop_aset', openFixedCostPay: 'bop_aset', openFixedCostPayForMaster: 'bop_aset', submitFixedCostPay: 'bop_aset', setFcPayMode: 'bop_aset' };
+    const NON_OPS_FNS = Object.keys(FN_FEAT);
+    (function installFeatureCss() {
       const st = document.createElement('style');
-      st.textContent = NON_OPS_FNS.map(fn =>
-        `body.role-operasional [onclick*="${fn}("], body.role-operasional [onsubmit*="${fn}("]`).join(',\n') + ' { display: none !important; }';
+      st.textContent = FEAT_DEFS.map(([k]) => `body.nofeat-${k} [data-feat~="${k}"]`).join(',\n') + ' { display: none !important; }\n'
+        + NON_OPS_FNS.map(fn => `body.nofeat-${FN_FEAT[fn]} [onclick*="${fn}("], body.nofeat-${FN_FEAT[fn]} [onsubmit*="${fn}("]`).join(',\n') + ' { display: none !important; }';
       document.head.appendChild(st);
     })();
 
@@ -8691,9 +8722,9 @@
         const orig = window[name];
         if (typeof orig !== 'function') return;
         window[name] = function (...args) {
-          if (currentRole === 'operasional') {
+          if (!roleCan('f', FN_FEAT[name])) {
             if (args[0] && typeof args[0].preventDefault === 'function') args[0].preventDefault();
-            showToast('Fitur ini hanya untuk Owner dan Asisten.', 'error');
+            showToast('Fitur ini tidak diizinkan untuk role Anda (diatur Owner).', 'error');
             return;
           }
           return orig.apply(this, args);
@@ -8712,6 +8743,28 @@
       };
     })();
 
+    let raDraft = null;
+    function renderRoleAccess() {
+      const body = document.getElementById('ra-body'); if (!body || currentRole !== 'owner') return;
+      if (body.contains(document.activeElement) && raDraft) return;
+      raDraft = raDraft || { asisten: roleAccess('asisten'), operasional: roleAccess('operasional') };
+      const cell = (role, kind, key) => { const lk = (RA_LOCKED[role] || {})[kind] || [];
+        return lk.includes(key) ? '<td class="py-2 px-3 text-center bg-coffee-50 text-coffee-400">—</td>'
+          : `<td class="py-2 px-3 text-center"><input type="checkbox" ${raDraft[role][kind][key] ? 'checked' : ''} onchange="raDraft['${role}']['${kind}']['${key}']=this.checked"></td>`; };
+      const row = (kind, key, label) => `<tr><td class="py-2 px-3 font-semibold">${escHtml(label)}</td><td class="py-2 px-3 text-center text-emerald-700">✔</td>${cell('asisten', kind, key)}${cell('operasional', kind, key)}</tr>`;
+      body.innerHTML = '<tr class="bg-coffee-50"><td colspan="4" class="py-1.5 px-3 font-extrabold text-[10px] uppercase tracking-wider text-coffee-600">Menu</td></tr>' + MENU_DEFS.map(([k, l]) => row('m', k, l)).join('')
+        + '<tr class="bg-coffee-50"><td colspan="4" class="py-1.5 px-3 font-extrabold text-[10px] uppercase tracking-wider text-coffee-600">Fitur</td></tr>' + FEAT_DEFS.map(([k, l]) => row('f', k, l)).join('');
+    }
+    function saveRoleAccess() {
+      if (!isOwner() || !raDraft) return;
+      appState.settings = { ...(appState.settings || {}), role_access: JSON.parse(JSON.stringify(raDraft)) };
+      saveLocalState(); applyRoleUI(); refreshAllViews(); showToast('Hak akses disimpan. Berlaku untuk semua perangkat setelah tersinkron.');
+    }
+    function resetRoleAccess() {
+      if (!isOwner()) return;
+      const st = { ...(appState.settings || {}) }; delete st.role_access; appState.settings = st; raDraft = null;
+      saveLocalState(); applyRoleUI(); refreshAllViews(); showToast('Hak akses dikembalikan ke standar.', 'info');
+    }
     // Susun ulang kartu ke menu baru (sekali, sebelum penandaan role).
     (function relocateMenuBlocks() {
       const mv = (el, sec) => { if (el && sec) sec.appendChild(el); };
@@ -8732,7 +8785,7 @@
     })();
 
     function tagRoleElements() {
-      const mark = (el, attr) => { if (el) el.setAttribute(attr, ''); };
+      const mark = (el, attr, val) => { if (el) el.setAttribute(attr, val || ''); };
       // Keuangan: operasional hanya form belanja HPP; asisten lihat saja.
       // Keuangan: seluruhnya disembunyikan untuk operasional (menu tidak tersedia).
       const kt = document.getElementById('tab-keuangan');
@@ -8750,20 +8803,20 @@
         const tabRow = document.getElementById('exp-tab-hpp'); mark(tabRow && tabRow.parentElement, 'data-ops-hide');
       }
       // Absensi & Gaji: rincian gaji hanya Owner.
-      const kpi = document.getElementById('sdm-kpi-pokok'); mark(kpi && kpi.closest('.grid'), 'data-owner-only');
-      mark(document.getElementById('sdm-tier-rules-summary'), 'data-owner-only');
+      const kpi = document.getElementById('sdm-kpi-pokok'); mark(kpi && kpi.closest('.grid'), 'data-feat', 'lihat_gaji');
+      mark(document.getElementById('sdm-tier-rules-summary'), 'data-feat', 'lihat_gaji');
       document.querySelectorAll('#tab-sdm h3').forEach(h => {
-        if (/Pencairan Gaji|Riwayat Penggajian/.test(h.textContent)) mark(h.closest('.bg-white') || h.parentElement, 'data-owner-only');
+        if (/Pencairan Gaji|Riwayat Penggajian/.test(h.textContent)) mark(h.closest('.bg-white') || h.parentElement, 'data-feat', 'lihat_gaji');
       });
       // Dashboard ringkas: tanpa laba, HPP, kas, gaji/BOP, dan pengaturan.
       ['kpi-hpp-terjual', 'kpi-laba-kotor', 'kpi-bop-gaji', 'kpi-waste-loss', 'kpi-kas-real', 'kpi-laba-bersih'].forEach(id => {
-        const el = document.getElementById(id); mark(el && el.parentElement, 'data-owner-only');
+        const el = document.getElementById(id); mark(el && el.parentElement, 'data-feat', 'lihat_laba');
       });
-      document.querySelectorAll('#tab-dashboard span.flex').forEach(sp => { if (sp.textContent.trim() === 'Laba Kotor') mark(sp, 'data-owner-only'); });
+      document.querySelectorAll('#tab-dashboard span.flex').forEach(sp => { if (sp.textContent.trim() === 'Laba Kotor') mark(sp, 'data-feat', 'lihat_laba'); });
       const metric = document.getElementById('menu-chart-metric');
-      if (metric) Array.from(metric.options).forEach(o => { if (o.value === 'profit') o.setAttribute('data-owner-only', ''); });
+      if (metric) Array.from(metric.options).forEach(o => { if (o.value === 'profit') o.setAttribute('data-feat', 'lihat_laba'); });
       // Kasir: alokasi dompet tidak perlu terlihat.
-      ['pos-total-hpp', 'pos-total-profit'].forEach(id => { const el = document.getElementById(id); mark(el && el.parentElement, 'data-owner-only'); });
+      ['pos-total-hpp', 'pos-total-profit'].forEach(id => { const el = document.getElementById(id); mark(el && el.parentElement, 'data-feat', 'lihat_laba'); });
     }
 
     function applyRoleUI() {
@@ -8771,6 +8824,8 @@
       tagRoleElements();
       ['role-owner', 'role-asisten', 'role-operasional'].forEach(c => document.body.classList.remove(c));
       document.body.classList.add('role-' + currentRole);
+      FEAT_DEFS.forEach(([k]) => document.body.classList.toggle('nofeat-' + k, !roleCan('f', k)));
+      raSig = JSON.stringify(((appState.settings || {}).role_access) || {});
       document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.classList.toggle('hidden', !canOpenTab(btn.getAttribute('data-tab'))));
       document.querySelectorAll('.nav-group').forEach(g => g.classList.toggle('hidden', !g.querySelector('.nav-tab-btn:not(.hidden)')));
       const kBtn = document.querySelector('.nav-tab-btn[data-tab="pengeluaran"]');
@@ -8784,7 +8839,7 @@
         badge.classList.remove('hidden');
       }
       const metric = document.getElementById('menu-chart-metric');
-      if (metric && currentRole !== 'owner' && metric.value === 'profit') metric.value = 'cup';
+      if (metric && !roleCan('f', 'lihat_laba') && metric.value === 'profit') metric.value = 'cup';
       const visible = document.querySelector('.tab-section:not(.hidden)');
       const cur = visible ? visible.id.replace('tab-', '') : 'pos';
       if (!canOpenTab(cur)) switchTab('pos');
