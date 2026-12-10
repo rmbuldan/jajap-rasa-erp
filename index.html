@@ -918,7 +918,7 @@
                 <th class="py-2.5 px-3 text-right font-bold text-emerald-700">+Beli/Pmx</th>
                 <th class="py-2.5 px-3 text-right font-bold text-red-700">-Jual/Pmx/Wst</th>
                 <th class="py-2.5 px-3 text-right font-bold">Stok Akhir (Dasar)</th>
-                <th class="py-2.5 px-3 text-right font-bold">Stok Besar</th>
+                <th class="py-2.5 px-3 text-right font-bold">Stok Alternatif</th>
                 <th class="py-2.5 px-3 text-center font-bold">Status</th>
                 <th class="py-2.5 px-3 text-center font-bold">Aksi</th>
               </tr>
@@ -2977,8 +2977,12 @@
       const tr = document.createElement('tr'); tr.className = 'unit-row';
       tr.innerHTML = `<td class="py-1 font-bold text-coffee-700 unit-no"></td>
         <td class="py-1 pr-1.5"><input type="text" list="unit-presets" maxlength="20" class="eu-nama w-full px-2 py-1.5 rounded-lg border border-coffee-300 bg-white" placeholder="Nama (Kg / L / Dus)" oninput="onUnitRowEdit('${p}')" onchange="onUnitNamePicked(this,'${p}')" value="${escHtml(nama)}" /></td>
-        <td class="py-1 pr-1.5"><input type="number" step="0.0001" min="0.0001" class="eu-isi w-full px-2 py-1.5 rounded-lg border border-coffee-300 bg-white" placeholder="Isi (satuan dasar)" oninput="onUnitRowEdit('${p}')" value="${escHtml(isi)}" /></td>
-        <td class="py-1 text-center"><button type="button" onclick="this.closest('tr').remove(); renumberUnitRows('${p}'); onUnitRowEdit('${p}')" class="text-red-600 font-bold min-h-0" aria-label="Hapus satuan">✕</button></td>`;
+        <td class="py-1 pr-1.5"><input type="number" step="0.0001" min="0.0001" class="eu-isi w-full px-2 py-1.5 rounded-lg border border-coffee-300 bg-white" placeholder="Isi (satuan dasar)" oninput="onUnitRowEdit('${p}')" value="${escHtml(isi)}" />
+          <div class="unit-hint text-[10px] mt-0.5 leading-snug"></div></td>
+        <td class="py-1 text-center whitespace-nowrap align-top"><div class="flex flex-col items-center gap-0.5">
+          <button type="button" onclick="moveUnitRow(this,-1,'${p}')" class="text-coffee-600 font-bold min-h-0 leading-none" aria-label="Naik">▲</button>
+          <button type="button" onclick="moveUnitRow(this,1,'${p}')" class="text-coffee-600 font-bold min-h-0 leading-none" aria-label="Turun">▼</button>
+          <button type="button" onclick="this.closest('tr').remove(); renumberUnitRows('${p}'); onUnitRowEdit('${p}')" class="text-red-600 font-bold min-h-0 leading-none" aria-label="Hapus satuan">✕</button></div></td>`;
       box.appendChild(tr); renumberUnitRows(p); onUnitRowEdit(p);
       return tr;
     }
@@ -3008,7 +3012,36 @@
       const prev = sel.value, { alts } = readUnitRows(p);
       sel.innerHTML = unitOptionsHtml(p);
       sel.value = [...sel.options].some(o => o.value === prev) ? prev : (p === 'item' && alts.length ? '0' : 'dasar');
+      updateUnitHints(p);
       if (p === 'item') computeItemFormulaPrices();
+    }
+    function moveUnitRow(btn, dir, p = 'item') {
+      const tr = btn.closest('tr'), sib = dir < 0 ? tr.previousElementSibling : tr.nextElementSibling;
+      if (!sib || !sib.classList.contains('unit-row')) return;
+      if (dir < 0) sib.before(tr); else sib.after(tr);
+      renumberUnitRows(p); onUnitRowEdit(p);
+    }
+    // Kalimat bantu per baris + peringatan berat jenis (gram <-> ml) yang tidak lazim.
+    const UNIT_VOL = ['ml', 'l', 'liter', 'litre', 'cl'], UNIT_MASS = ['gram', 'g', 'gr', 'kg', 'ons', 'mg'];
+    function unitToBase(name) { const n = String(name).trim().toLowerCase(); return ({ ml: 1, cl: 10, l: 1000, liter: 1000, litre: 1000, g: 1, gr: 1, gram: 1, kg: 1000, ons: 100, mg: 0.001 })[n] || null; }
+    function updateUnitHints(p = 'item') {
+      const dasar = document.getElementById(p + '-sat-dasar').value || 'gram';
+      let first = true;
+      document.querySelectorAll(`#${p}-unit-rows .unit-row`).forEach(r => {
+        const nama = r.querySelector('.eu-nama').value.trim(), isi = Number(r.querySelector('.eu-isi').value), h = r.querySelector('.unit-hint');
+        if (!nama || !(isi > 0)) { h.textContent = ''; return; }
+        let html = `<span class="text-coffee-600">1 ${escHtml(nama)} = ${fmtNum(isi)} ${escHtml(dasar)}</span>`;
+        const dv = dasar === 'ml', dm = dasar === 'gram', nb = unitToBase(nama), nl = nama.toLowerCase();
+        const nVol = UNIT_VOL.includes(nl), nMass = UNIT_MASS.includes(nl);
+        if (nb && ((dm && nVol) || (dv && nMass))) {
+          // berat jenis (gram per ml)
+          const density = dm ? isi / nb : nb / isi;
+          const bad = density < 0.7 || density > 1.6;
+          html += ` <span class="${bad ? 'text-red-700 font-bold' : 'text-emerald-700'}">• berat jenis ${fmtNum(Math.round(density * 100) / 100)} g/ml${bad ? ' — tidak lazim (biasanya 0,7–1,6), cek lagi' : ''}</span>`;
+        }
+        if (p === 'item' && first) html += ' <span class="text-sky-700 font-bold">• tampil di kolom Stok</span>';
+        first = false; h.innerHTML = html;
+      });
     }
     function unitIsi(p, key) { const { alts } = readUnitRows(p); return key === 'dasar' ? 1 : (alts[Number(key)] ? alts[Number(key)].isi : 1); }
 
@@ -8258,6 +8291,7 @@
       const box = (l, v, c = 'text-coffee-900') => `<div class="rounded-xl border border-coffee-200 bg-coffee-50 p-2"><p class="text-[10px] font-semibold text-coffee-600">${l}</p><p class="font-display font-extrabold text-sm ${c}">${v}</p></div>`;
       document.getElementById('ih-summary').innerHTML = `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box('Stok sekarang', `${f(st.stokAkhirDasar)} ${u}`, st.isRestock ? 'text-red-700' : 'text-emerald-700')}${box('Setara', `${f(st.stokAkhirBesar)} ${item.satuan_besar || ''}`)}${box('Harga per ' + u, formatRp(getUnitPrice(item.kode_item)))}${box('Nilai stok', formatRp(Math.max(0, st.stokAkhirDasar) * getUnitPrice(item.kode_item)))}</div>
+        ${itemUnits(item).length > 1 ? `<div class="rounded-xl border border-coffee-200 bg-coffee-50 p-2.5 text-[11px] text-coffee-800"><b>Stok dalam semua satuan:</b> ${itemUnits(item).map(un => `${f(st.stokAkhirDasar / un.isi)} ${escHtml(un.nama)}`).join(' • ')}</div>` : ''}
         <div class="rounded-xl border border-sky-200 bg-sky-50 p-2.5 text-[11px] text-sky-950"><b>Rumus stok:</b> stok awal master <b>${f(st.stokAwal)}</b> + pembelian <b class="text-emerald-700">${f(st.masukBeli)}</b> + hasil premix <b class="text-emerald-700">${f(st.masukPremix)}</b> − dipakai premix <b class="text-red-700">${f(st.keluarPremix)}</b> − penjualan (via resep) <b class="text-red-700">${f(st.keluarJual)}</b> − waste/RnD <b class="text-red-700">${f(st.keluarWaste)}</b> ± opname <b>${f(st.opname)}</b> = <b>${f(st.stokAkhirDasar)} ${u}</b>. Stok tidak diisi manual; untuk memperbaiki, koreksi catatan pembelian/pemakaian di bawah.</div>`;
       const filt = document.getElementById('ih-filter').value;
       const mv = buildItemMovements(item).filter(m => filt === 'ALL' || m.grp === filt).reverse();
