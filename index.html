@@ -1121,7 +1121,7 @@
                     <label class="block text-xs font-semibold text-coffee-700 mb-1">Mode Satuan</label>
                     <select id="exp-hpp-unit-mode" onchange="updateExpHppUnitInfo()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-white">
                       <option value="dasar">Satuan Dasar (gram/ml/pcs)</option>
-                      <option value="besar">Satuan Besar (Kg/Liter/Pack)</option>
+                      <option value="besar">Satuan Alternatif (Kg/Liter/Pack)</option>
                     </select>
                   </div>
                   <div>
@@ -2615,34 +2615,26 @@
           <input type="text" id="item-nama" required placeholder="Misal: Susu UHT / Cup 12 oz" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-coffee-50 p-3 rounded-xl border border-coffee-200">
-          <div>
-            <label class="block font-semibold text-coffee-700 mb-1">Satuan Dasar</label>
-            <select id="item-sat-dasar" onchange="populateSatuanBesarOptions('item'); computeItemFormulaPrices()" class="w-full px-2.5 py-2 rounded-lg border border-coffee-300 bg-white font-bold">
-              <option value="gram">gram</option>
-              <option value="ml">ml</option>
-              <option value="pcs">pcs</option>
-            </select>
-          </div>
-          <div>
-            <div class="flex items-center justify-between mb-1"><label class="font-semibold text-coffee-700">Satuan Besar</label>
-              <button type="button" onclick="removeMainBigUnit()" class="text-[10px] text-red-600 font-bold hover:underline min-h-0">Hapus satuan ini</button></div>
-            <select id="item-sat-besar-select" onchange="onSatuanBesarSelectChange('item'); computeItemFormulaPrices()" class="w-full px-2.5 py-2 rounded-lg border border-coffee-300 bg-white font-bold"></select>
-            <input type="text" id="item-sat-besar-custom" oninput="computeItemFormulaPrices()" placeholder="Satuan custom..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-gold-400 bg-white text-xs" />
-          </div>
-          <div>
-            <label class="block font-semibold text-coffee-700 mb-1">Isi / Faktor Konversi</label>
-            <input type="number" step="0.01" min="0.01" id="item-faktor" oninput="computeItemFormulaPrices()" required class="w-full px-2.5 py-2 rounded-lg border border-coffee-300 bg-white font-bold" />
-          </div>
-        </div>
-
         <div class="bg-coffee-50 p-3 rounded-xl border border-coffee-200 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <label class="font-semibold text-coffee-700">Satuan besar lainnya (opsional)</label>
-            <button type="button" onclick="addExtraUnitRow()" class="px-2.5 py-1 rounded-lg bg-gold-500 hover:bg-gold-600 text-white font-bold min-h-0">+ Tambah satuan</button>
+            <label class="font-semibold text-coffee-700">Satuan & Faktor Konversi</label>
+            <button type="button" onclick="addUnitRow()" class="px-2.5 py-1 rounded-lg bg-gold-500 hover:bg-gold-600 text-white font-bold min-h-0">+ Tambah satuan</button>
           </div>
-          <div id="item-extra-units" class="space-y-1.5"></div>
-          <p class="text-[10px] text-coffee-500">Contoh: Dus = 24000 gram. Isi dihitung dalam satuan dasar. Satuan ini muncul di pilihan satuan saat input belanja.</p>
+          <table class="w-full text-xs">
+            <thead><tr class="text-coffee-600 text-left"><th class="w-8 pb-1 font-bold">No</th><th class="pb-1 font-bold">Satuan</th><th class="pb-1 font-bold">Faktor Konversi</th><th class="w-8"></th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="py-1 font-bold text-coffee-700">1</td>
+                <td class="py-1 pr-1.5"><select id="item-sat-dasar" onchange="onUnitDasarChange()" class="w-full px-2 py-1.5 rounded-lg border border-coffee-300 bg-white font-bold">
+                  <option value="gram">gram</option><option value="ml">ml</option><option value="pcs">pcs</option></select></td>
+                <td class="py-1 pr-1.5 text-coffee-500 italic">satuan dasar</td>
+                <td></td>
+              </tr>
+            </tbody>
+            <tbody id="item-unit-rows"></tbody>
+          </table>
+          <datalist id="unit-presets"></datalist>
+          <p class="text-[10px] text-coffee-500">Baris 1 = satuan dasar (stok dihitung dalam satuan ini). Baris berikutnya = satuan alternatif; isi faktor = berapa satuan dasar dalam 1 satuan itu. Contoh: Kg = 1000 gram, Dus = 24000 gram. Di form Belanja dan Opname, satuan dasar terpilih otomatis dan tetap bisa diganti.</p>
         </div>
 
         <!-- Input Total Harga Beli + Quantity + Satuan Beli -> Rumus Otomatis -->
@@ -2660,10 +2652,7 @@
           </div>
           <div>
             <label class="block font-semibold text-coffee-800 mb-1">Satuan Beli</label>
-            <select id="item-satuan-beli-mode" onchange="computeItemFormulaPrices()" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white font-bold">
-              <option value="besar">Satuan Besar</option>
-              <option value="dasar">Satuan Dasar</option>
-            </select>
+            <select id="item-satuan-beli-mode" onchange="computeItemFormulaPrices()" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white font-bold"></select>
           </div>
         </div>
 
@@ -2674,7 +2663,7 @@
             <span id="item-rumus-harga-dasar" class="font-display font-extrabold text-sm text-coffee-900">Rp0</span>
           </div>
           <div>
-            <span class="text-[10px] font-bold uppercase text-coffee-600 block">Harga / Satuan Besar (Rumus)</span>
+            <span class="text-[10px] font-bold uppercase text-coffee-600 block">Harga / Satuan Alternatif (Rumus)</span>
             <span id="item-rumus-harga-besar" class="font-display font-extrabold text-sm text-amber-900">Rp0</span>
           </div>
         </div>
@@ -2730,7 +2719,7 @@
           <div>
             <label class="block font-semibold text-coffee-700 mb-1">Satuan Besar</label>
             <select id="pmx-sat-besar-select" onchange="onSatuanBesarSelectChange('pmx')" class="w-full px-2.5 py-2 rounded-lg border border-coffee-300 bg-white font-bold"></select>
-            <input type="text" id="pmx-sat-besar-custom" placeholder="Satuan batch..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-gold-400 bg-white text-xs" />
+            <input type="text" id="pmx-sat-besar-custom" maxlength="20" oninput="onBigNameInput('pmx')" placeholder="Nama satuan batch (bisa diedit)" class="mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-gold-400 bg-white text-xs" />
           </div>
           <div>
             <label class="block font-semibold text-coffee-700 mb-1">Yield / Batch</label>
@@ -2958,57 +2947,97 @@
       ]
     };
 
-    function populateSatuanBesarOptions(prefix, selectedValue = null, customFactor = null) {
+    // Daftar pilihan satuan besar (dipakai form premix).
+    function buildBigOptions(prefix) {
       const dasar = document.getElementById(`${prefix}-sat-dasar`).value || 'gram';
+      const out = (SATUAN_BESAR_MAP[dasar] || SATUAN_BESAR_MAP.gram).filter(o => o.value !== '__CUSTOM__');
+      out.push({ label: 'Lainnya (ketik nama sendiri)...', value: '__CUSTOM__', factor: 1 });
+      return out;
+    }
+    function fillBigSelect(prefix, current) {
       const besarSelect = document.getElementById(`${prefix}-sat-besar-select`);
+      const opts = buildBigOptions(prefix);
+      besarSelect.innerHTML = opts.map(opt => `<option value="${escHtml(opt.value)}" data-factor="${opt.factor}">${escHtml(opt.label)}</option>`).join('');
+      const m = opts.find(o => o.value !== '__CUSTOM__' && o.value.toLowerCase() === String(current || '').trim().toLowerCase());
+      besarSelect.value = m ? m.value : '__CUSTOM__';
+    }
+    function populateSatuanBesarOptions(prefix, selectedValue = null, customFactor = null) {
       const customInput = document.getElementById(`${prefix}-sat-besar-custom`);
       const faktorInput = document.getElementById(`${prefix}-faktor`);
-      const options = SATUAN_BESAR_MAP[dasar] || SATUAN_BESAR_MAP.gram;
-
-      besarSelect.innerHTML = options.map(opt =>
-        `<option value="${opt.value}" data-factor="${opt.factor}">${opt.label}</option>`
-      ).join('');
-
-      if (selectedValue) {
-        const match = options.find(o => o.value.toLowerCase() === selectedValue.toLowerCase());
-        if (match) {
-          besarSelect.value = match.value;
-          customInput.classList.add('hidden');
-          faktorInput.value = customFactor !== null ? customFactor : match.factor;
-        } else {
-          besarSelect.value = '__CUSTOM__';
-          customInput.classList.remove('hidden');
-          customInput.value = selectedValue;
-          faktorInput.value = customFactor !== null ? customFactor : 1;
-        }
-      } else {
-        besarSelect.selectedIndex = 0;
-        customInput.classList.add('hidden');
-        customInput.value = '';
-        faktorInput.value = options[0].factor;
-      }
+      const opts = buildBigOptions(prefix);
+      const name = selectedValue || opts[0].value;
+      fillBigSelect(prefix, name);
+      customInput.classList.remove('hidden');
+      customInput.value = name;
+      const match = opts.find(o => o.value !== '__CUSTOM__' && o.value.toLowerCase() === String(name).toLowerCase());
+      faktorInput.value = customFactor !== null ? customFactor : (match ? match.factor : 1);
     }
-
+    // Pilih dari daftar -> nama & isi terisi otomatis (nama tetap bisa diedit).
     function onSatuanBesarSelectChange(prefix) {
       const besarSelect = document.getElementById(`${prefix}-sat-besar-select`);
       const customInput = document.getElementById(`${prefix}-sat-besar-custom`);
       const faktorInput = document.getElementById(`${prefix}-faktor`);
-      const selectedOpt = besarSelect.options[besarSelect.selectedIndex];
-
-      if (besarSelect.value === '__CUSTOM__') {
-        customInput.classList.remove('hidden');
-        customInput.focus();
-      } else {
-        customInput.classList.add('hidden');
-        customInput.value = '';
-        faktorInput.value = selectedOpt.getAttribute('data-factor') || 1;
-      }
+      customInput.classList.remove('hidden');
+      if (besarSelect.value === '__CUSTOM__') { customInput.focus(); customInput.select(); }
+      else { customInput.value = besarSelect.value; faktorInput.value = besarSelect.options[besarSelect.selectedIndex].getAttribute('data-factor') || 1; }
+    }
+    // Nama diketik/diedit langsung: daftar menyesuaikan, isi tidak diubah.
+    function onBigNameInput(prefix) {
+      fillBigSelect(prefix, document.getElementById(`${prefix}-sat-besar-custom`).value);
+    }
+    // ===== Daftar satuan per barang (form Barang): baris 1 = satuan dasar, baris berikutnya = satuan alternatif =====
+    function readUnitRows() {
+      const dasar = document.getElementById('item-sat-dasar').value || 'gram', alts = [], seen = new Set([dasar.toLowerCase()]);
+      document.querySelectorAll('#item-unit-rows .unit-row').forEach(r => {
+        const nama = r.querySelector('.eu-nama').value.trim(), isi = Number(r.querySelector('.eu-isi').value), k = nama.toLowerCase();
+        if (nama && isi > 0 && !seen.has(k)) { seen.add(k); alts.push({ nama, isi }); }
+      });
+      return { dasar, alts };
+    }
+    function renumberUnitRows() { document.querySelectorAll('#item-unit-rows .unit-row').forEach((r, i) => { r.querySelector('.unit-no').textContent = i + 2; }); }
+    function addUnitRow(nama = '', isi = '') {
+      const box = document.getElementById('item-unit-rows'); if (!box) return;
+      const tr = document.createElement('tr'); tr.className = 'unit-row';
+      tr.innerHTML = `<td class="py-1 font-bold text-coffee-700 unit-no"></td>
+        <td class="py-1 pr-1.5"><input type="text" list="unit-presets" maxlength="20" class="eu-nama w-full px-2 py-1.5 rounded-lg border border-coffee-300 bg-white" placeholder="Nama (Kg / Dus)" oninput="onUnitRowEdit()" onchange="onUnitNamePicked(this)" value="${escHtml(nama)}" /></td>
+        <td class="py-1 pr-1.5"><input type="number" step="0.01" min="0.01" class="eu-isi w-full px-2 py-1.5 rounded-lg border border-coffee-300 bg-white" placeholder="Isi (satuan dasar)" oninput="onUnitRowEdit()" value="${escHtml(isi)}" /></td>
+        <td class="py-1 text-center"><button type="button" onclick="this.closest('tr').remove(); renumberUnitRows(); onUnitRowEdit()" class="text-red-600 font-bold min-h-0" aria-label="Hapus satuan">✕</button></td>`;
+      box.appendChild(tr); renumberUnitRows(); onUnitRowEdit();
+      return tr;
+    }
+    function renderUnitRows(list) {
+      const box = document.getElementById('item-unit-rows'); if (!box) return;
+      box.innerHTML = ''; (list || []).forEach(u => addUnitRow(u.nama, u.isi));
+      fillUnitPresets(); onUnitRowEdit();
+    }
+    function fillUnitPresets() {
+      const dl = document.getElementById('unit-presets'); if (!dl) return;
+      const dasar = document.getElementById('item-sat-dasar').value || 'gram';
+      dl.innerHTML = (SATUAN_BESAR_MAP[dasar] || []).filter(o => o.value !== '__CUSTOM__').map(o => `<option value="${escHtml(o.value)}">${escHtml(o.label)}</option>`).join('');
+    }
+    // Pilih nama dari saran -> faktor terisi otomatis bila masih kosong.
+    function onUnitNamePicked(inp) {
+      const dasar = document.getElementById('item-sat-dasar').value || 'gram';
+      const m = (SATUAN_BESAR_MAP[dasar] || []).find(o => o.value !== '__CUSTOM__' && o.value.toLowerCase() === inp.value.trim().toLowerCase());
+      const isi = inp.closest('tr').querySelector('.eu-isi');
+      if (m && !Number(isi.value)) { isi.value = m.factor; }
+      onUnitRowEdit();
+    }
+    function onUnitDasarChange() { fillUnitPresets(); onUnitRowEdit(); }
+    // Pilihan "Satuan Beli" di bagian harga mengikuti daftar satuan.
+    function onUnitRowEdit() {
+      const sel = document.getElementById('item-satuan-beli-mode'); if (!sel) return;
+      const prev = sel.value, { dasar, alts } = readUnitRows();
+      sel.innerHTML = `<option value="dasar">${escHtml(dasar)} (dasar)</option>` + alts.map((u, i) => `<option value="${i}">${escHtml(u.nama)} (@${fmtNum(u.isi)} ${escHtml(dasar)})</option>`).join('');
+      sel.value = [...sel.options].some(o => o.value === prev) ? prev : (alts.length ? '0' : 'dasar');
+      computeItemFormulaPrices();
     }
 
     function getChosenSatuanBesar(prefix) {
       const besarSelect = document.getElementById(`${prefix}-sat-besar-select`);
       const customInput = document.getElementById(`${prefix}-sat-besar-custom`);
-      return besarSelect.value === '__CUSTOM__' ? (customInput.value.trim() || 'Unit') : besarSelect.value;
+      const typed = customInput.value.trim();
+      return typed || (besarSelect.value !== '__CUSTOM__' ? besarSelect.value : 'Unit');
     }
 
     const STORAGE_KEY = 'jajap_rasa_erp_v7';
@@ -5097,18 +5126,17 @@
     function computeItemFormulaPrices() {
       const totalHarga = Number(document.getElementById('item-total-harga-beli').value) || 0;
       const qtyBeli = Math.max(0.01, Number(document.getElementById('item-qty-beli').value) || 1);
-      const satBeliMode = document.getElementById('item-satuan-beli-mode').value;
-      const faktor = Math.max(0.01, Number(document.getElementById('item-faktor').value) || 1);
-      const dasar = document.getElementById('item-sat-dasar').value || 'gram';
-      const besar = getChosenSatuanBesar('item');
-
-      const totalDasarQty = satBeliMode === 'besar' ? (qtyBeli * faktor) : qtyBeli;
+      const mode = document.getElementById('item-satuan-beli-mode').value;
+      const { dasar, alts } = readUnitRows();
+      const faktorBeli = mode === 'dasar' ? 1 : (alts[Number(mode)] ? alts[Number(mode)].isi : 1);
+      const totalDasarQty = qtyBeli * faktorBeli;
       const hargaPerDasar = totalDasarQty > 0 ? (totalHarga / totalDasarQty) : 0;
-      const hargaPerBesar = hargaPerDasar * faktor;
+      const hargaPerBesar = hargaPerDasar * (alts.length ? alts[0].isi : 1);   // harga per satuan alternatif pertama (disimpan sbg harga_beli_batch)
 
       document.getElementById('item-rumus-harga-dasar').textContent = `${formatRp(hargaPerDasar)} / ${dasar}`;
-      document.getElementById('item-rumus-harga-besar').textContent = `${formatRp(hargaPerBesar)} / ${besar}`;
-
+      document.getElementById('item-rumus-harga-besar').innerHTML = alts.length
+        ? alts.map(u => `<span class="block">${formatRp(hargaPerDasar * u.isi)} / ${escHtml(u.nama)}</span>`).join('')
+        : '<span class="block text-coffee-500 font-semibold text-xs">belum ada satuan alternatif</span>';
       return { hargaPerDasar, hargaPerBesar };
     }
 
@@ -5184,11 +5212,13 @@
         katSelect.value = itm.kategori;
         namaInput.value = itm.nama_item;
         dasarSelect.value = itm.satuan_dasar;
-        populateSatuanBesarOptions('item', itm.satuan_besar, itm.faktor_konversi);
-        renderExtraUnits(itm.satuan_tambahan || []);
+        const altList = [];
+        if (itm.satuan_besar && (String(itm.satuan_besar).toLowerCase() !== String(itm.satuan_dasar).toLowerCase() || Number(itm.faktor_konversi || 1) !== 1)) altList.push({ nama: itm.satuan_besar, isi: Number(itm.faktor_konversi || 1) });
+        (itm.satuan_tambahan || []).forEach(u => { if (u && u.nama && Number(u.isi) > 0) altList.push({ nama: u.nama, isi: Number(u.isi) }); });
+        renderUnitRows(altList);
         totalHargaInput.value = itm.harga_beli_batch;
         qtyBeliInput.value = 1;
-        satBeliModeSelect.value = 'besar';
+        satBeliModeSelect.value = altList.length ? '0' : 'dasar';
         stokAwalInput.value = itm.stok_awal;
         minStokInput.value = itm.min_stok_dasar;
       } else {
@@ -5198,11 +5228,10 @@
         kodeInput.value = generateNextAutoCode('BB');
         namaInput.value = '';
         dasarSelect.value = 'gram';
-        populateSatuanBesarOptions('item', 'Kg', 1000);
-        renderExtraUnits([]);
+        renderUnitRows([{ nama: 'Kg', isi: 1000 }]);
         totalHargaInput.value = '';
         qtyBeliInput.value = 1;
-        satBeliModeSelect.value = 'besar';
+        satBeliModeSelect.value = '0';
         stokAwalInput.value = 0;
         minStokInput.value = 100;
       }
@@ -5218,8 +5247,9 @@
       const kategori = document.getElementById('item-kategori').value;
       const nama = document.getElementById('item-nama').value.trim();
       const satuanDasar = document.getElementById('item-sat-dasar').value;
-      const satuanBesar = getChosenSatuanBesar('item');
-      const faktor = Math.max(0.01, Number(document.getElementById('item-faktor').value) || 1);
+      const U = readUnitRows();
+      const satuanBesar = U.alts.length ? U.alts[0].nama : satuanDasar;      // satuan alternatif pertama (kompatibel dgn data lama)
+      const faktor = U.alts.length ? U.alts[0].isi : 1;
       const stokAwal = Number(document.getElementById('item-stok-awal').value) || 0;
       const minStok = Number(document.getElementById('item-min-stok').value) || 0;
 
@@ -5231,7 +5261,7 @@
           kode_item: kode, nama_item: nama, kategori,
           satuan_dasar: satuanDasar, satuan_besar: satuanBesar, faktor_konversi: faktor,
           harga_beli_batch: normalizedBatchPrice, min_stok_dasar: minStok, stok_awal: stokAwal,
-          satuan_tambahan: readExtraUnits()
+          satuan_tambahan: U.alts.slice(1)
         });
         showToast(`Barang "${nama}" (${kode}) ditambahkan!`);
       } else {
@@ -5242,7 +5272,7 @@
             nama_item: nama, kategori,
             satuan_dasar: satuanDasar, satuan_besar: satuanBesar, faktor_konversi: faktor,
             harga_beli_batch: normalizedBatchPrice, stok_awal: stokAwal, min_stok_dasar: minStok,
-            satuan_tambahan: readExtraUnits()
+            satuan_tambahan: U.alts.slice(1)
           };
         }
         showToast(`Barang "${nama}" diperbarui!`);
@@ -5563,7 +5593,9 @@
     }
 
     function itemUnits(itm) {
-      const list = [{ key: 'dasar', nama: itm.satuan_dasar, isi: 1 }, { key: 'besar', nama: itm.satuan_besar, isi: Number(itm.faktor_konversi || 1) }];
+      const list = [{ key: 'dasar', nama: itm.satuan_dasar, isi: 1 }];
+      const sb = itm.satuan_besar, fb = Number(itm.faktor_konversi || 1);
+      if (sb && (String(sb).toLowerCase() !== String(itm.satuan_dasar).toLowerCase() || fb !== 1)) list.push({ key: 'besar', nama: sb, isi: fb });
       (itm.satuan_tambahan || []).forEach((u, i) => { if (u && u.nama && Number(u.isi) > 0) list.push({ key: 'x' + i, nama: u.nama, isi: Number(u.isi) }); });
       return list;
     }
@@ -5576,8 +5608,8 @@
       if (sel.dataset.sig !== sig) {
         const prev = sel.value;
         const units = itemUnits(itm);
-        sel.innerHTML = units.map(u => `<option value="${u.key}">${u.key === 'dasar' ? 'Satuan Dasar' : 'Satuan Besar'}: ${escHtml(u.nama)}${u.key === 'dasar' ? '' : ` (isi ${fmtNum(u.isi)} ${escHtml(itm.satuan_dasar)})`}</option>`).join('');
-        sel.value = units.some(u => u.key === prev) ? prev : 'besar';
+        sel.innerHTML = units.map(u => `<option value="${u.key}">${u.key === 'dasar' ? 'Satuan Dasar' : 'Satuan Alternatif'}: ${escHtml(u.nama)}${u.key === 'dasar' ? '' : ` (isi ${fmtNum(u.isi)} ${escHtml(itm.satuan_dasar)})`}</option>`).join('');
+        sel.value = 'dasar';   // satuan dasar terpilih otomatis; tetap bisa diganti
         sel.dataset.sig = sig;
       }
       const unit = itemUnits(itm).find(u => u.key === sel.value) || { nama: itm.satuan_dasar, isi: 1 };
@@ -5585,42 +5617,6 @@
         ? `Qty / Gramasi (${itm.satuan_dasar})`
         : `Qty Beli (${unit.nama}) = ${fmtNum(unit.isi)} ${itm.satuan_dasar} per ${unit.nama}`;
     }
-    // Hapus satuan besar utama: bila ada satuan tambahan, yang pertama naik jadi utama; bila tidak ada, jadi "tanpa satuan besar" (sama dengan satuan dasar, isi 1).
-    function removeMainBigUnit() {
-      const rows = [...document.querySelectorAll('#item-extra-units .extra-unit-row')].filter(r => r.querySelector('.eu-nama').value.trim() && Number(r.querySelector('.eu-isi').value) > 0);
-      const sel = document.getElementById('item-sat-besar-select'), custom = document.getElementById('item-sat-besar-custom'), faktor = document.getElementById('item-faktor');
-      let nama, isi;
-      if (rows.length) { nama = rows[0].querySelector('.eu-nama').value.trim(); isi = Number(rows[0].querySelector('.eu-isi').value); rows[0].remove(); }
-      else { nama = document.getElementById('item-sat-dasar').value; isi = 1; }
-      sel.value = '__CUSTOM__'; custom.classList.remove('hidden'); custom.value = nama; faktor.value = isi;
-      computeItemFormulaPrices();
-      showToast(rows.length ? `Satuan besar diganti ke "${nama}". Klik Simpan untuk menerapkan.` : 'Satuan besar dihapus (memakai satuan dasar). Klik Simpan untuk menerapkan.', 'info');
-    }
-    function renderExtraUnits(list) {
-      const box = document.getElementById('item-extra-units'); if (!box) return;
-      box.innerHTML = '';
-      (list || []).forEach(u => addExtraUnitRow(u.nama, u.isi));
-    }
-    function addExtraUnitRow(nama = '', isi = '') {
-      const box = document.getElementById('item-extra-units');
-      const row = document.createElement('div');
-      row.className = 'grid grid-cols-12 gap-1.5 extra-unit-row items-center';
-      row.innerHTML = `<input type="text" class="eu-nama col-span-5 px-2.5 py-1.5 rounded-lg border border-coffee-300 bg-white" maxlength="20" placeholder="Nama (Dus)" value="${escHtml(nama)}" />
-        <input type="number" step="0.01" min="0.01" class="eu-isi col-span-5 px-2.5 py-1.5 rounded-lg border border-coffee-300 bg-white" placeholder="Isi (satuan dasar)" value="${escHtml(isi)}" />
-        <button type="button" onclick="this.parentElement.remove()" class="col-span-2 text-red-600 font-bold min-h-0" aria-label="Hapus satuan">✕</button>`;
-      box.appendChild(row);
-    }
-    function readExtraUnits() {
-      const out = [], seen = new Set();
-      const base = [document.getElementById('item-sat-dasar').value, getChosenSatuanBesar('item')].map(x => String(x).toLowerCase());
-      document.querySelectorAll('#item-extra-units .extra-unit-row').forEach(r => {
-        const nama = r.querySelector('.eu-nama').value.trim(), isi = Number(r.querySelector('.eu-isi').value);
-        const k = nama.toLowerCase();
-        if (nama && isi > 0 && !seen.has(k) && !base.includes(k)) { seen.add(k); out.push({ nama, isi }); }
-      });
-      return out;
-    }
-
     // ===== Pengeluaran multi-item: daftar sementara -> review -> simpan =====
     let hppDraft = [], bopDraft = [], reviewKind = null;
     function hppLineInfo(l) {
