@@ -10037,9 +10037,11 @@
   </div>
 
 
+<script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW gagal:', e)));
     }
+</script>
 
 </body>
 </html>
