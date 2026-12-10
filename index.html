@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <script src="config.js"></script>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -224,6 +224,9 @@
 
           <button type="button" id="btn-install" onclick="installApp()" class="hidden touch-btn items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">⬇ Install Aplikasi</button>
 
+          <button type="button" id="btn-notif" onclick="openNotifPanel()" class="touch-btn relative flex items-center justify-center px-3 py-1.5 rounded-xl text-sm bg-coffee-700 hover:bg-coffee-600 text-white transition shadow-sm" title="Notifikasi">
+            <span>🔔</span><span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold leading-[18px] text-center">0</span><span id="notif-dot" class="hidden absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border border-coffee-800"></span>
+          </button>
           <button
             type="button"
             onclick="downloadStandaloneHtml()"
@@ -369,9 +372,15 @@
               </div>
             </div>
 
-            <button type="button" onclick="submitSale()" class="touch-btn w-full py-3.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 active:scale-[0.99] text-white font-display font-bold text-sm shadow-md transition">
-              ✅ Simpan Transaksi
-            </button>
+            <input type="number" min="0" step="any" id="pos-uang-diterima" placeholder="Uang diterima (opsional, untuk kembalian di struk)" class="w-full px-3 py-2 text-xs rounded-xl border border-coffee-200 bg-coffee-50" />
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="submitSale(false)" class="touch-btn py-3.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 active:scale-[0.99] text-coffee-900 border border-coffee-300 font-display font-bold text-sm shadow-sm transition">
+                ✅ Simpan
+              </button>
+              <button type="button" onclick="submitSale(true)" class="touch-btn py-3.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 active:scale-[0.99] text-white font-display font-bold text-sm shadow-md transition">
+                🖨️ Simpan &amp; Cetak
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -818,7 +827,7 @@
             </div>
             <div>
               <label class="block font-semibold text-coffee-700 mb-1">Pilih Item Premix</label>
-              <select id="pmx-kode" onchange="loadPremixProductionComposition()" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-bold"></select>
+              <select id="pmx-kode" onchange="loadPremixProductionComposition()" required data-combo="items" class="js-combo w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-bold"></select>
               <div id="pmx-stock-info" class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-900">Pilih premix untuk melihat saldo stok tersedia.</div>
             </div>
             <div>
@@ -933,7 +942,7 @@
         <div id="op-pane-cepat" class="bg-coffee-50 p-3.5 rounded-xl border border-coffee-200 space-y-2.5 text-xs max-w-xl">
           <div class="grid grid-cols-2 gap-2">
             <div><label class="block font-semibold text-coffee-700 mb-1">Tanggal Opname</label><input type="date" id="opname-tanggal" onchange="updateOpnameSystemPreview()" class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white" /></div>
-            <div><label class="block font-semibold text-coffee-700 mb-1">Pilih Barang</label><select id="opname-kode" onchange="updateOpnameSystemPreview()" class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white font-bold"></select></div>
+            <div><label class="block font-semibold text-coffee-700 mb-1">Pilih Barang</label><select id="opname-kode" onchange="updateOpnameSystemPreview()" data-combo="items" class="js-combo w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-white font-bold"></select></div>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block font-semibold text-coffee-700 mb-1">Stok Sistem</label><input type="text" id="opname-sistem-view" readonly class="w-full px-2.5 py-2 rounded-xl border border-coffee-200 bg-coffee-100 font-bold text-coffee-800" /></div>
@@ -1775,7 +1784,7 @@
     <section id="tab-waste" class="tab-section hidden space-y-5">
       <div>
         <h2 class="font-display font-bold text-lg sm:text-xl text-coffee-900">Waste &amp; Kalibrasi Alat (<span class="label-periode"></span>)</h2>
-        <p class="text-xs text-coffee-600">Catat bahan terbuang, kalibrasi moka pot/grinder, atau susut bahan agar stok &amp; nilai kerugian terpantau akurat</p>
+        <p class="text-xs text-coffee-600">Catat waste, kalibrasi, konsumsi pribadi, dan lainnya (boleh banyak bahan sekaligus, wajib tulis alasan) agar stok &amp; nilai kerugian terpantau akurat</p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -1797,34 +1806,25 @@
         <div class="lg:col-span-5 bg-white rounded-2xl border border-coffee-200 p-4 sm:p-5 shadow-sm">
           <h3 class="font-display font-bold text-base text-coffee-900 mb-3">Catat Waste / Kalibrasi</h3>
           <form onsubmit="submitWaste(event)" class="space-y-3 text-xs">
-            <div>
-              <label class="block font-semibold text-coffee-700 mb-1">Tanggal</label>
-              <input type="date" id="waste-tanggal" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block font-semibold text-coffee-700 mb-1">Tanggal</label><input type="date" id="waste-tanggal" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
+              <div><label class="block font-semibold text-coffee-700 mb-1">Jenis</label><select id="waste-jenis" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold"></select></div>
             </div>
             <div>
-              <label class="block font-semibold text-coffee-700 mb-1">Pilih Bahan / Kemasan / Premix</label>
-              <select id="waste-kode" onchange="updateWastePreviewLoss()" required class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-bold"></select>
+              <label class="block font-semibold text-coffee-700 mb-1">Alasan <span class="text-red-600">*</span></label>
+              <input type="text" id="waste-alasan" required maxlength="200" placeholder="Tulis alasannya, misal: tumpah saat blending, kalibrasi grinder baru" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
             </div>
             <div>
-              <label id="waste-qty-label" class="block font-semibold text-coffee-700 mb-1">Qty Keluar (Satuan Dasar)</label>
-              <input type="number" step="0.01" min="0.01" id="waste-qty" oninput="updateWastePreviewLoss()" required placeholder="18" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-bold" />
-            </div>
-            <div>
-              <label class="block font-semibold text-coffee-700 mb-1">Alasan Waste</label>
-              <select id="waste-alasan" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold">
-                <option value="Kalibrasi Moka Pot / Grinder">Kalibrasi Moka Pot / Grinder</option>
-                <option value="Tumpah / Salah Racik">Tumpah / Salah Racik</option>
-                <option value="Cup Cacat / Penyok">Cup Cacat / Penyok</option>
-                <option value="Kadaluarsa / Susut">Kadaluarsa / Susut</option>
-                <option value="Dikonsumsi Pribadi">Dikonsumsi Pribadi</option>
-              </select>
+              <div class="flex items-center justify-between mb-1"><label class="font-semibold text-coffee-700">Bahan yang keluar</label>
+                <button type="button" onclick="addWasteLine()" class="px-3 py-1.5 rounded-lg bg-coffee-800 text-white font-bold min-h-0">+ Tambah Bahan</button></div>
+              <div id="waste-lines" class="space-y-2"></div>
             </div>
             <div class="bg-red-50 border border-red-200 rounded-xl p-3 flex justify-between items-center">
               <span class="font-semibold text-red-900">Estimasi Kerugian HPP:</span>
               <span id="waste-preview-rp" class="font-display font-extrabold text-sm text-red-700">Rp0</span>
             </div>
             <button type="submit" class="touch-btn w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold shadow transition">
-              🗑️ Simpan Waste &amp; Potong Stok
+              🗑️ Simpan &amp; Potong Stok
             </button>
           </form>
         </div>
@@ -1857,7 +1857,19 @@
     <section id="tab-pengeluaran" class="tab-section hidden space-y-5"></section>
     <section id="tab-pengaturan" class="tab-section hidden space-y-5"><div><h2 class="font-display font-bold text-lg sm:text-xl text-coffee-900">Pengaturan &amp; Simulator Gaji</h2><p class="text-xs text-coffee-600">Khusus Owner.</p></div>
       <div class="bg-white rounded-2xl border border-coffee-200 shadow-sm p-4 sm:p-5 space-y-3">
-        <div><h3 class="font-display font-bold text-base text-coffee-900">🔐 Hak Akses per Role</h3><p class="text-xs text-coffee-600">Centang apa yang boleh dilihat/dilakukan tiap role. Owner selalu penuh. Menu Pengaturan dan Tim &amp; Akun hanya Owner. Sel abu-abu terkunci karena Operasional tidak menerima data keuangan dari server.</p></div>
+        <div><h3 class="font-display font-bold text-base text-coffee-900">🧾 Struk &amp; Printer</h3><p class="text-xs text-coffee-600">Printer thermal 58 mm (area cetak 48 mm). Dicetak lewat aplikasi RawBT di HP kasir.</p></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div><label class="block font-semibold text-coffee-700 mb-1">Nama gerai di struk</label><input type="text" id="st-nama" maxlength="40" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
+          <div><label class="block font-semibold text-coffee-700 mb-1">Alamat / kontak (opsional)</label><input type="text" id="st-alamat" maxlength="80" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
+          <div class="sm:col-span-2"><label class="block font-semibold text-coffee-700 mb-1">Teks penutup</label><input type="text" id="st-footer" maxlength="80" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
+          <div><label class="block font-semibold text-coffee-700 mb-1">Lebar baris (karakter)</label><select id="st-cols" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold"><option value="30">30 (paling aman)</option><option value="32">32 (standar 58 mm)</option><option value="42">42 (huruf kecil)</option></select></div>
+          <div><label class="block font-semibold text-coffee-700 mb-1">Baris kosong di bawah</label><input type="number" id="st-feed" min="1" max="10" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" /></div>
+        </div>
+        <div class="flex flex-wrap gap-2"><button type="button" onclick="saveStrukSettings()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-sm">Simpan Pengaturan Struk</button>
+        <button type="button" onclick="printStrukTest()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-sm">🖨️ Cetak Tes (cek lebar)</button></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-coffee-200 shadow-sm p-4 sm:p-5 space-y-3">
+        <div><h3 class="font-display font-bold text-base text-coffee-900">🔐 Hak Akses per Role</h3><p class="text-xs text-coffee-600">Centang apa yang boleh dilihat/dilakukan dan notifikasi apa yang diterima tiap role. Owner selalu penuh. Menu Pengaturan dan Tim &amp; Akun hanya Owner. Sel abu-abu terkunci karena Operasional tidak menerima data keuangan dari server.</p></div>
         <div class="overflow-x-auto"><table class="w-full min-w-[420px] text-xs border-collapse"><thead><tr class="bg-coffee-100 text-coffee-900"><th class="py-2 px-3 text-left font-bold">Menu / Fitur</th><th class="py-2 px-3 font-bold">Owner</th><th class="py-2 px-3 font-bold">Asisten</th><th class="py-2 px-3 font-bold">Operasional</th></tr></thead><tbody id="ra-body" class="divide-y divide-coffee-100"></tbody></table></div>
         <div class="flex flex-wrap gap-2"><button type="button" onclick="saveRoleAccess()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-sm">Simpan Hak Akses</button>
         <button type="button" onclick="resetRoleAccess()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-sm">Kembalikan standar</button></div>
@@ -2238,6 +2250,33 @@
   <!-- ===================================================================== -->
 
   <!-- Modal: Detail Menu + riwayat penjualan -->
+  <div id="modal-struk" class="hidden fixed inset-0 z-[66] bg-black/55 p-3 overflow-y-auto flex items-start justify-center">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-xl border border-coffee-200 mt-8">
+      <div class="flex items-center justify-between"><h3 class="font-display font-extrabold text-base text-coffee-900">🧾 Struk</h3><button type="button" onclick="closeModal('modal-struk')" class="text-coffee-500 text-xl leading-none min-h-0">×</button></div>
+      <pre id="struk-preview" class="bg-coffee-50 border border-coffee-200 rounded-xl p-3 text-[11px] leading-snug overflow-x-auto" style="font-family:ui-monospace,Menlo,Consolas,monospace"></pre>
+      <div class="grid grid-cols-1 gap-2">
+        <button type="button" onclick="strukPrintRawBT()" class="touch-btn py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-sm">🖨️ Cetak ke Printer (RawBT)</button>
+        <button type="button" onclick="strukPrintBrowser()" class="touch-btn py-2.5 rounded-xl bg-coffee-100 hover:bg-coffee-200 text-coffee-900 font-bold text-xs">Cetak lewat menu cetak HP</button>
+      </div>
+      <p class="text-[10px] text-coffee-500">Cetak langsung memerlukan aplikasi RawBT di HP Android yang sudah dipasangkan ke printer.</p>
+    </div>
+  </div>
+  <div id="struk-print-area"></div>
+  <style>
+    #struk-print-area { display: none; }
+    @media print {
+      @page { size: 58mm auto; margin: 2mm; }
+      body > *:not(#struk-print-area) { display: none !important; }
+      #struk-print-area { display: block !important; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; line-height: 1.25; white-space: pre; color: #000; }
+    }
+  </style>
+  <div id="modal-notif" class="hidden fixed inset-0 z-[65] bg-black/50 p-3 overflow-y-auto flex items-start justify-center">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-4 sm:p-5 space-y-3 shadow-xl border border-coffee-200 mt-10">
+      <div class="flex items-center justify-between gap-2"><h3 class="font-display font-extrabold text-base text-coffee-900">🔔 Notifikasi</h3><button type="button" onclick="closeNotifPanel()" class="text-coffee-500 text-xl leading-none min-h-0">×</button></div>
+      <div id="notif-body" class="space-y-2 max-h-[70vh] overflow-y-auto"></div>
+      <p id="notif-offline" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">Riwayat perubahan hanya tersedia saat tersambung ke Supabase.</p>
+    </div>
+  </div>
   <div id="modal-opname-review" class="hidden fixed inset-0 z-[64] bg-black/55 p-3 overflow-y-auto flex items-start sm:items-center justify-center">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-5 space-y-3 shadow-xl border border-coffee-200 my-auto">
       <div><h3 id="opr-title" class="font-display font-extrabold text-base text-coffee-900">Review Opname</h3><p id="opr-meta" class="text-[11px] text-coffee-600 mt-0.5"></p></div>
@@ -2713,7 +2752,7 @@
         <div id="pmx-initial-ing-box" class="bg-amber-50/80 p-3 rounded-xl border border-amber-200 space-y-2">
           <p class="font-bold text-amber-950">Bahan Baku Utama Penyusun Batch (Opsional):</p>
           <div class="grid grid-cols-2 gap-2">
-            <select id="pmx-init-bahan" class="px-2.5 py-2 rounded-lg border border-amber-300 bg-white"></select>
+            <select id="pmx-init-bahan" data-combo="items" class="js-combo px-2.5 py-2 rounded-lg border border-amber-300 bg-white"></select>
             <input type="number" step="0.01" id="pmx-init-qty" placeholder="Kebutuhan (gram/ml)" class="px-2.5 py-2 rounded-lg border border-amber-300 bg-white font-bold" />
           </div>
         </div>
@@ -2816,7 +2855,7 @@
         <input type="hidden" id="rline-edit-item-code" value="" />
         <div>
           <label class="block font-semibold text-coffee-700 mb-1">Pilih Bahan / Kemasan / Premix</label>
-          <select id="rline-item-select" onchange="updateRecipeLineUnitBadge()" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold"></select>
+          <select id="rline-item-select" onchange="updateRecipeLineUnitBadge()" data-combo="items" class="js-combo w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold"></select>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -3352,10 +3391,16 @@
     async function pushStateToCloud() {
       for (let attempt = 0; attempt < 4; attempt++) {
         const snapshot = JSON.parse(JSON.stringify(appState));
-        const { data, error } = await supabaseClient.rpc('save_erp_state', {
-          p_state: snapshot,
-          p_base_version: currentRole === 'owner' ? cloudVersion : null
-        });
+        const sendBase = cloudVersion;
+        const slim = currentRole !== 'owner' && egressLite;   // staf: server cukup balas nomor versi
+        const args = { p_state: snapshot, p_base_version: currentRole === 'owner' ? cloudVersion : null };
+        if (slim) args.p_return_state = false;
+        let { data, error } = await supabaseClient.rpc('save_erp_state', args);
+        if (error && slim && isMissingRpcError(error)) {   // server belum dimigrasi v30 -> cara lama
+          egressLite = false;
+          delete args.p_return_state;
+          ({ data, error } = await supabaseClient.rpc('save_erp_state', args));
+        }
         if (error) throw error;
         if (data && data.conflict) {
           const { data: latest, error: e2 } = await supabaseClient.rpc('get_erp_state');
@@ -3378,6 +3423,10 @@
         } else if (data?.state) {
           cloudBaseState = JSON.parse(JSON.stringify(data.state));
           if (!cloudSyncDirty) adoptCloudState(data.state, data.version, true);
+        } else {
+          // Tanpa data balikan: bila ada pihak lain menyimpan di antaranya, tarik data penuh pada pengecekan berikutnya.
+          cloudBaseState = JSON.parse(JSON.stringify(snapshot));
+          if (data && data.prev_version != null && Number(data.prev_version) !== Number(sendBase)) forceFullPull = true;
         }
         return data;
       }
@@ -3417,26 +3466,58 @@
       }
     }
 
-    // Ambil perubahan dari perangkat/pengguna lain secara berkala (hanya bila tidak ada perubahan lokal tertunda).
+    // Ambil perubahan dari perangkat/pengguna lain. Hemat kuota: setiap 60 dtk hanya menanyakan NOMOR VERSI
+    // (balasan kecil); data penuh diunduh hanya bila nomor itu berubah. Berhenti total saat aplikasi di latar belakang.
     let cloudPullTimer = null;
-    async function pullCloudIfChanged() {
-      if (!isCloudConnected || !supabaseClient || cloudSyncBusy || cloudSyncDirty || document.hidden) return;
-      if (localStorage.getItem(CLOUD_PENDING_KEY) === '1') return;
-      const ae = document.activeElement;
-      if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return;
-      if (document.querySelector('[id^="modal-"]:not(.hidden)')) return;
-      try {
-        const { data, error } = await supabaseClient.rpc('get_erp_state');
-        if (error || !data?.state) return;
-        if (Number(data.version) === Number(cloudVersion)) return;
-        if (cloudSyncBusy || cloudSyncDirty) return;
-        adoptCloudState(data.state, data.version, false);
-      } catch (e) { console.warn('Pull cloud gagal:', e); }
+    let egressLite = true;          // false bila server belum dimigrasi v30
+    let forceFullPull = false;
+    let lastFullPullAt = Date.now();
+    const SYNC_POLL_MS = 60000, SYNC_SAFETY_MS = 30 * 60000;
+    function isMissingRpcError(e) {
+      const m = String((e && (e.message || e.details || e.hint)) || '') + ' ' + String((e && e.code) || '');
+      return /PGRST202|PGRST203|schema cache|Could not find the function|does not exist/i.test(m);
     }
+    function pullBlockedByUser() {
+      if (!isCloudConnected || !supabaseClient || cloudSyncBusy || cloudSyncDirty || document.hidden) return true;
+      if (localStorage.getItem(CLOUD_PENDING_KEY) === '1') return true;
+      const ae = document.activeElement;
+      if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return true;
+      if (document.querySelector('[id^="modal-"]:not(.hidden)')) return true;
+      return false;
+    }
+    async function pullCloudFull() {
+      const { data, error } = await supabaseClient.rpc('get_erp_state');
+      if (error || !data?.state) return;
+      lastFullPullAt = Date.now(); forceFullPull = false;
+      if (Number(data.version) === Number(cloudVersion)) return;
+      if (cloudSyncBusy || cloudSyncDirty) return;
+      adoptCloudState(data.state, data.version, false);
+    }
+    async function syncTick() {
+      if (!isCloudConnected || !supabaseClient || document.hidden) return;
+      try {
+        if (!egressLite) {                       // cara lama (server belum v30)
+          if (!pullBlockedByUser()) await pullCloudFull();
+          if (typeof fetchNotifications === 'function') fetchNotifications();
+          return;
+        }
+        const { data, error } = await supabaseClient.rpc('get_sync_status');
+        if (error) { if (isMissingRpcError(error)) { egressLite = false; return syncTick(); } return; }
+        if (data && data.unread != null && typeof notifState !== 'undefined') {
+          const u = Number(data.unread || 0);
+          if (u !== Number(notifState.unread || 0)) { if (typeof fetchNotifications === 'function') fetchNotifications(); }
+        }
+        const changed = data && Number(data.version) !== Number(cloudVersion);
+        const stale = Date.now() - lastFullPullAt > SYNC_SAFETY_MS;
+        if ((changed || forceFullPull || stale) && !pullBlockedByUser()) await pullCloudFull();
+      } catch (e) { console.warn('Cek sinkron gagal:', e); }
+    }
+    async function pullCloudIfChanged() { return syncTick(); }
     function startCloudPull() {
       if (cloudPullTimer) return;
-      cloudPullTimer = setInterval(pullCloudIfChanged, 45000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) pullCloudIfChanged(); });
+      cloudPullTimer = setInterval(syncTick, SYNC_POLL_MS);
+      if (typeof fetchNotifications === 'function') fetchNotifications();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTick(); });
     }
 
     function normalizeCloudState(remoteState) {
@@ -4148,7 +4229,7 @@
       return changed;
     }
 
-    function submitSale() {
+    function submitSale(doPrint) {
       if (cart.length === 0) {
         showToast('Pilih minimal 1 menu di keranjang terlebih dahulu!', 'error');
         return;
@@ -4163,6 +4244,8 @@
         metode_bayar: paymentMethod,
         catatan,
         diinput_oleh: (currentProfile.nama || currentProfile.login_id || 'Lokal'),
+        jam: new Date().toTimeString().slice(0, 5),
+        bayar_diterima: paymentMethod === 'Tunai' && Number(document.getElementById('pos-uang-diterima').value) > 0 ? Number(document.getElementById('pos-uang-diterima').value) : null,
         details: cart.map(c => ({
           kode_menu: c.kode_menu,
           nama_menu: c.nama_menu,
@@ -4173,11 +4256,12 @@
       };
 
       appState.sales.unshift(saleRecord);
-      document.getElementById('pos-catatan').value = '';
+      document.getElementById('pos-catatan').value = ''; document.getElementById('pos-uang-diterima').value = '';
       clearCart();
       saveLocalState();
       refreshAllViews();
       showToast(`Transaksi ${idTransaksi} (${paymentMethod}) berhasil disimpan!`);
+      if (doPrint) setTimeout(() => printSale(saleRecord, false), 200);
     }
 
     function deleteSale(idTransaksi) {
@@ -4257,7 +4341,7 @@
             <td class="py-2.5 px-3 text-right font-extrabold text-coffee-900">${formatRp(omzet)}</td>
             <td data-ops-hide class="py-2.5 px-3 text-right font-bold text-emerald-700">${formatRp(laba)}</td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap">
-              ${editBtn('sale', s.id_transaksi)}<button type="button" onclick="deleteSale('${s.id_transaksi}')" class="text-red-600 hover:underline font-bold min-h-0">Hapus</button>
+              <button type="button" onclick="reprintSale('${s.id_transaksi}')" class="text-sky-700 hover:underline font-bold min-h-0 mr-1" title="Cetak ulang struk">🖨️</button>${editBtn('sale', s.id_transaksi)}<button type="button" onclick="deleteSale('${s.id_transaksi}')" class="text-red-600 hover:underline font-bold min-h-0">Hapus</button>
             </td>
           </tr>
         `;
@@ -4865,7 +4949,7 @@
           <div class="grid grid-cols-12 gap-2 items-center rounded-xl border border-coffee-200 bg-coffee-50 p-2">
             <div class="col-span-7">
               <label class="block text-[10px] text-coffee-600 mb-1">Bahan</label>
-              <select class="w-full px-2 py-2 rounded-lg border border-coffee-200 bg-white text-[11px]" onchange="setPremixProductionLineItem(${index}, this.value)">${options}</select>
+              <select data-combo="items" class="js-combo w-full px-2 py-2 rounded-lg border border-coffee-200 bg-white text-[11px]" onchange="setPremixProductionLineItem(${index}, this.value)">${options}</select>
             </div>
             <div class="col-span-4">
               <label class="block text-[10px] text-coffee-600 mb-1">Qty (${item ? item.satuan_dasar : ''})</label>
@@ -5546,6 +5630,67 @@
       }
       return { nama: l.name, detail: l.qtyText, total: l.total };
     }
+    // ===== Pilih barang dengan ketik/cari (seragam di semua form) =====
+    // <select class="js-combo" data-combo="items"> tetap menjadi sumber nilai (disembunyikan); daftar pilihannya diambil dari option-nya.
+    function comboItemFor(v) { return (appState.items || []).find(i => i.kode_item === v); }
+    function comboLabel(sel, v) {
+      const i = comboItemFor(v); if (i) return `${i.kode_item} — ${i.nama_item} (${i.satuan_dasar} / ${i.satuan_besar})`;
+      const o = Array.from(sel.options).find(x => x.value === v); return o && v ? o.textContent : '';
+    }
+    function comboRowHtml(sel, o) {
+      const i = comboItemFor(o.value);
+      return i ? `<span class="text-coffee-500">${escHtml(i.kode_item)}</span> ${escHtml(i.nama_item)} <span class="text-coffee-500 font-normal">(${escHtml(i.satuan_dasar)} / ${escHtml(i.satuan_besar)})</span>` : escHtml(o.textContent);
+    }
+    function enhanceCombo(sel) {
+      if (sel.dataset.comboReady) return;
+      sel.dataset.comboReady = '1'; sel.removeAttribute('required');
+      const wrap = document.createElement('div'); wrap.style.position = 'relative'; wrap.className = 'relative ' + ((sel.className.match(/col-span-\d+/) || [''])[0]) + ' ' + (sel.className.includes('col-span') ? '' : 'w-full');
+      const inp = document.createElement('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Pilih barang');
+      inp.placeholder = 'Ketik nama/kode barang, atau ketuk untuk melihat daftar…';
+      inp.style.cssText = 'padding-left:.75rem;padding-right:2.25rem';
+      inp.className = 'w-full py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-white';
+      const btn = document.createElement('button'); btn.type = 'button'; btn.tabIndex = -1; btn.textContent = '▾'; btn.className = 'text-coffee-600';
+      btn.style.cssText = 'position:absolute;right:0;top:0;bottom:0;width:2.25rem;min-height:0;height:auto;display:flex;align-items:center;justify-content:center';
+      const box = document.createElement('div'); box.className = 'hidden bg-white border border-coffee-300 rounded-xl shadow-lg'; box.style.cssText = 'position:absolute;left:0;right:0;top:100%;margin-top:.25rem;z-index:70;max-height:15rem;overflow-y:auto';
+      wrap.append(inp, btn, box); sel.parentNode.insertBefore(wrap, sel); sel.classList.add('hidden');
+      const render = filter => {
+        const q = filter ? inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
+        const exact = Array.from(sel.options).some(o => o.value && comboLabel(sel, o.value) === inp.value.trim());
+        const list = Array.from(sel.options).filter(o => o.value && (exact || !q.length || q.every(t => (comboLabel(sel, o.value) + ' ' + o.textContent).toLowerCase().includes(t))));
+        box.innerHTML = '';
+        if (!list.length) { box.innerHTML = '<p class="px-3 py-3 text-xs text-coffee-500">Barang tidak ditemukan.</p>'; }
+        list.forEach(o => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'block w-full text-left px-3 py-2.5 text-xs font-semibold text-coffee-900 hover:bg-coffee-100 border-b border-coffee-100 last:border-0 min-h-0';
+          b.innerHTML = comboRowHtml(sel, o); b.onmousedown = e => e.preventDefault();
+          b.onclick = () => { sel.value = o.value; inp.value = comboLabel(sel, o.value); box.classList.add('hidden'); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+          box.appendChild(b);
+        });
+        box.classList.remove('hidden');
+      };
+      inp.addEventListener('focus', () => { inp.select(); render(false); });
+      inp.addEventListener('click', () => { if (box.classList.contains('hidden')) render(false); });
+      inp.addEventListener('input', () => render(true));
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { box.classList.add('hidden'); inp.blur(); }
+        if (e.key === 'Enter' && !box.classList.contains('hidden')) { const f = box.querySelector('button'); if (f) { e.preventDefault(); f.click(); } }
+      });
+      inp.addEventListener('blur', () => { setTimeout(() => { box.classList.add('hidden'); inp.value = comboLabel(sel, sel.value); }, 150); });
+      btn.addEventListener('click', () => { if (box.classList.contains('hidden')) { inp.focus(); render(false); } else box.classList.add('hidden'); });
+      sel._comboInput = inp;
+      inp.value = comboLabel(sel, sel.value);
+    }
+    function syncCombos() {
+      document.querySelectorAll('select.js-combo').forEach(sel => {
+        if (!sel.dataset.comboReady) { enhanceCombo(sel); return; }
+        const inp = sel._comboInput; if (inp && document.activeElement !== inp) { const t = comboLabel(sel, sel.value); if (inp.value !== t) inp.value = t; }
+      });
+    }
+    (function installComboObserver() {
+      let pend = false;
+      const run = () => { pend = false; syncCombos(); };
+      new MutationObserver(() => { if (!pend) { pend = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true });
+      document.addEventListener('DOMContentLoaded', syncCombos);
+    })();
     function hppItemLabel(i) { return `${i.kode_item} — ${i.nama_item} (${i.satuan_dasar} / ${i.satuan_besar})`; }
     function resolveHppItem() {
       const q = (document.getElementById('exp-hpp-search').value || '').trim().toLowerCase(); if (!q) return null;
@@ -5828,7 +5973,7 @@
       box.innerHTML = rndLines.map((l, i) => `
         <div class="rounded-xl border border-coffee-200 bg-coffee-50 p-2.5 space-y-1.5">
           <div class="grid grid-cols-12 gap-1.5 items-center">
-            <select class="col-span-7 px-2.5 py-2 rounded-lg border border-coffee-200 bg-white font-semibold" onchange="rndSet(${i},'kode',this.value)">${rndOptions(l.kode)}</select>
+            <select data-combo="items" class="js-combo col-span-7 px-2.5 py-2 rounded-lg border border-coffee-200 bg-white font-semibold" onchange="rndSet(${i},'kode',this.value)">${rndOptions(l.kode)}</select>
             <input type="number" step="0.01" min="0.01" placeholder="Qty" value="${escHtml(l.qty)}" class="col-span-4 px-2.5 py-2 rounded-lg border border-coffee-200 bg-white font-bold" oninput="rndSet(${i},'qty',this.value)" />
             <button type="button" onclick="removeRndLine(${i})" class="col-span-1 text-red-600 font-bold min-h-0" aria-label="Hapus bahan">✕</button>
           </div>
@@ -6735,15 +6880,9 @@
     // WASTE & KALIBRASI
     // =========================================================================
     function renderWasteSection() {
-      const sel = document.getElementById('waste-kode');
-      if (sel) {
-        const prev = sel.value;
-        sel.innerHTML = appState.items.map(i =>
-          `<option value="${i.kode_item}">${i.kode_item} — ${i.nama_item} (${i.satuan_dasar})</option>`
-        ).join('');
-        if (prev && appState.items.some(i => i.kode_item === prev)) sel.value = prev;
-        updateWastePreviewLoss();
-      }
+      const js = document.getElementById('waste-jenis');
+      if (js && !js.options.length) js.innerHTML = WASTE_JENIS.map(j => `<option value="${escHtml(j)}">${escHtml(j)}</option>`).join('');
+      if (!document.querySelector('#waste-lines > div')) renderWasteLines(); else updateWasteTotals();
 
       const monthWaste = appState.wasteLogs.filter(w => w.kategori_penggunaan !== 'RND' && w.tanggal && w.tanggal.startsWith(activeMonth));
       const totalLoss = monthWaste.reduce((sum, w) => sum + (Number(w.qty_keluar_dasar) * getUnitPrice(w.kode_item)), 0);
@@ -6773,7 +6912,7 @@
             <td class="py-2.5 px-3 font-bold whitespace-nowrap">${w.tanggal}</td>
             <td class="py-2.5 px-3 font-semibold">${itm ? itm.nama_item : w.kode_item}</td>
             <td class="py-2.5 px-3 text-right font-bold">${Number(w.qty_keluar_dasar).toLocaleString('id-ID')} ${itm ? itm.satuan_dasar : ''}</td>
-            <td class="py-2.5 px-3">${w.alasan_waste}</td>
+            <td class="py-2.5 px-3"><span class="font-semibold">${escHtml(w.alasan_waste)}</span>${w.alasan_teks ? `<span class="block text-[11px] text-coffee-600">${escHtml(w.alasan_teks)}</span>` : ''}</td>
             <td class="py-2.5 px-3 text-right font-extrabold text-red-700">${formatRp(loss)}</td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap">${editBtn('waste',w.id)}<button type="button" onclick="deleteWaste(${w.id})" class="text-red-600 hover:underline font-bold min-h-0">Hapus</button></td>
           </tr>
@@ -6781,33 +6920,56 @@
       }).join('');
     }
 
-    function updateWastePreviewLoss() {
-      const kode = document.getElementById('waste-kode').value;
-      const qty = Number(document.getElementById('waste-qty').value) || 0;
-      const itm = appState.items.find(i => i.kode_item === kode);
-      if (itm) {
-        document.getElementById('waste-qty-label').textContent = `Qty Keluar (${itm.satuan_dasar})`;
-      }
-      document.getElementById('waste-preview-rp').textContent = formatRp(qty * getUnitPrice(kode));
+    const WASTE_JENIS = ['Waste', 'Kalibrasi', 'Konsumsi Pribadi', 'Kadaluarsa / Susut', 'Tumpah / Salah Racik', 'Rusak / Cacat', 'Sampel / Tester', 'Lainnya'];
+    const isPribadiJenis = j => j === 'Konsumsi Pribadi' || j === 'Dikonsumsi Pribadi';
+    let wasteLines = [{ kode: '', qty: '' }];
+    function renderWasteLines() {
+      const box = document.getElementById('waste-lines'); if (!box) return;
+      box.innerHTML = wasteLines.map((l, i) => `
+        <div class="rounded-xl border border-coffee-200 bg-coffee-50 p-2.5 space-y-1.5">
+          <div class="grid grid-cols-12 gap-1.5 items-center">
+            <select data-combo="items" class="js-combo col-span-7 px-2.5 py-2 rounded-lg border border-coffee-200 bg-white font-semibold" onchange="wasteSet(${i},'kode',this.value)">${rndOptions(l.kode)}</select>
+            <input type="number" step="0.01" min="0.01" placeholder="Qty" value="${escHtml(l.qty)}" class="col-span-4 px-2.5 py-2 rounded-lg border border-coffee-200 bg-white font-bold" oninput="wasteSet(${i},'qty',this.value)" />
+            <button type="button" onclick="removeWasteLine(${i})" class="col-span-1 text-red-600 font-bold min-h-0" aria-label="Hapus bahan">✕</button>
+          </div>
+          <p id="waste-info-${i}" class="text-[11px] text-coffee-600"></p>
+        </div>`).join('');
+      updateWasteTotals();
     }
+    function wasteSet(i, k, v) { wasteLines[i][k] = v; updateWasteTotals(); }
+    function addWasteLine() { wasteLines.push({ kode: '', qty: '' }); renderWasteLines(); }
+    function removeWasteLine(i) { wasteLines.splice(i, 1); if (!wasteLines.length) wasteLines.push({ kode: '', qty: '' }); renderWasteLines(); }
+    function updateWasteTotals() {
+      let total = 0;
+      wasteLines.forEach((l, i) => {
+        const itm = appState.items.find(x => x.kode_item === l.kode), info = document.getElementById('waste-info-' + i); if (!info) return;
+        if (!itm) { info.textContent = ''; return; }
+        const qty = Number(l.qty) || 0, cost = qty * getUnitPrice(l.kode), stok = computeStockForItem(itm).stokAkhirDasar;
+        total += cost;
+        info.innerHTML = `Biaya: <b>${formatRp(cost)}</b> • Stok tersedia: ${Number(stok).toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${escHtml(itm.satuan_dasar)}` + (qty > stok ? ' <b class="text-red-600">• melebihi stok</b>' : '');
+      });
+      const t = document.getElementById('waste-preview-rp'); if (t) t.textContent = formatRp(total);
+    }
+    function updateWastePreviewLoss() { updateWasteTotals(); }
 
     function submitWaste(e) {
       e.preventDefault();
       const tanggal = document.getElementById('waste-tanggal').value || TODAY_STR;
-      const kodeItem = document.getElementById('waste-kode').value;
-      const qtyKeluar = Number(document.getElementById('waste-qty').value);
-      const alasan = document.getElementById('waste-alasan').value;
-      if (qtyKeluar <= 0) return;
-
-      appState.wasteLogs.unshift({
-        id: Date.now(), tanggal, kode_item: kodeItem,
-        qty_keluar_dasar: qtyKeluar, alasan_waste: alasan,
-        kategori_penggunaan: alasan === 'Dikonsumsi Pribadi' ? 'PRIBADI' : 'OPERASIONAL'
-      });
-      document.getElementById('waste-qty').value = '';
-      saveLocalState();
-      refreshAllViews();
-      showToast('Waste / kalibrasi dicatat & stok terpotong!');
+      const jenis = document.getElementById('waste-jenis').value;
+      const alasan = document.getElementById('waste-alasan').value.trim();
+      if (!alasan) return showToast('Alasan wajib ditulis.', 'error');
+      if (wasteLines.some(l => !l.kode || !(Number(l.qty) > 0))) return showToast('Semua baris bahan wajib diisi (bahan dan qty).', 'error');
+      const grup = 'WST-' + Date.now(), base = Date.now();
+      wasteLines.forEach((l, i) => appState.wasteLogs.unshift({
+        id: base + i, tanggal, kode_item: l.kode, qty_keluar_dasar: Number(l.qty),
+        alasan_waste: jenis, alasan_teks: alasan, waste_grup: grup,
+        kategori_penggunaan: isPribadiJenis(jenis) ? 'PRIBADI' : 'OPERASIONAL'
+      }));
+      const n = wasteLines.length;
+      wasteLines = [{ kode: '', qty: '' }];
+      document.getElementById('waste-alasan').value = '';
+      renderWasteLines(); saveLocalState(); refreshAllViews();
+      showToast(`${jenis}: ${n} bahan dicatat & stok terpotong!`);
     }
 
     function deleteWaste(id) {
@@ -7628,10 +7790,21 @@
         box.innerHTML = `<p class="font-bold text-gold-400 mb-1">Bagi hasil laba (bukan biaya)</p>${lines}<div class="flex justify-between border-t border-amber-700/50 mt-1 pt-1"><span>Sisa laba untuk usaha</span><strong>${formatRp(Math.max(0, laba) * (100 - tot) / 100)}</strong></div>`;
         box.classList.remove('hidden');
       } else box.classList.add('hidden');
+      // Titik impas: cup pertama yang laba kotornya (setelah cadangan) menutup gaji lengkap (bonus & tier), biaya tetap, BOP dan waste bulan ini.
+      // Dicari cup demi cup dengan rumus gaji yang sama, jadi tidak bergantung posisi slider cup dan mengikuti lonjakan tier.
       const unit = avg.price - avg.hpp;
-      const be = unit > 0 ? Math.ceil((fixed + gaji) / unit) : null;
-      document.getElementById('sim-breakeven').textContent = be == null ? 'Margin per cup tidak positif, titik impas tidak dapat dihitung.'
-        : `Titik impas perkiraan: ${fmtNum(be)} cup/bulan (sekitar ${Math.ceil(be / 30)} cup/hari) agar biaya tetap dan gaji tertutup.`;
+      const extra = (appState.expenses || []).filter(ex => ex.jenis === 'BOP' && !ex.fixedCostBillId && (ex.tanggal || '').startsWith(activeMonth)).reduce((t, ex) => t + Number(ex.nominal || 0), 0) + monthWasteLoss(activeMonth);
+      let be = null;
+      if (unit > 0) {
+        for (let c = 1; c <= 5000; c++) {
+          const lk = c * unit, g = computePayroll(activeMonth, { totalCup: c, hadirAll: simHari }).total;
+          if (lk - lk * cadPct / 100 - g - fixed - extra >= 0) { be = c; break; }
+        }
+      }
+      const nowCup = monthCups(activeMonth), lagi = be == null ? 0 : Math.max(0, be - nowCup);
+      document.getElementById('sim-breakeven').textContent = unit <= 0 ? 'Margin per cup tidak positif, titik impas tidak dapat dihitung.'
+        : be == null ? 'Titik impas tidak tercapai dalam 5.000 cup/bulan; periksa biaya tetap dan tarif bonus.'
+        : `Titik impas perkiraan: ${fmtNum(be)} cup/bulan (sekitar ${Math.ceil(be / 30)} cup/hari) setelah cadangan ${cadPct}%, bonus per cup, gaji dan biaya tetap. Bulan ini baru ${fmtNum(nowCup)} cup${lagi ? `, kurang sekitar ${fmtNum(lagi)} cup lagi` : ' (sudah tercapai)'}.`;
     }
     ;(function trackSimTouch() {
       document.addEventListener('input', ev => { if (ev.target && (ev.target.id === 'sim-cup-slider' || ev.target.id === 'sim-hari-slider')) simTouched = true; });
@@ -7970,21 +8143,23 @@
     }
     function editWasteRec(w) {
       const itm = (appState.items || []).find(i => i.kode_item === w.kode_item);
-      const alasan = ['Kalibrasi Moka Pot / Grinder', 'Tumpah / Salah Racik', 'Cup Cacat / Penyok', 'Kadaluarsa / Susut', 'Dikonsumsi Pribadi'];
+      const alasan = WASTE_JENIS.slice();
       if (!alasan.includes(w.alasan_waste)) alasan.push(w.alasan_waste);
       showEditModal({
         title: `Edit Waste — ${itm ? itm.nama_item : w.kode_item}`, note: 'Stok menyesuaikan otomatis.',
         fields: [
           { id: 'tanggal', label: 'Tanggal', type: 'date', value: w.tanggal, half: true },
           { id: 'qty', label: `Jumlah (${itm ? itm.satuan_dasar : 'satuan dasar'})`, type: 'number', value: Number(w.qty_keluar_dasar), step: 'any', min: 0, half: true },
-          { id: 'alasan', label: 'Alasan', type: 'select', value: w.alasan_waste, options: alasan.map(a => [a, a]) }
+          { id: 'alasan', label: 'Jenis', type: 'select', value: w.alasan_waste, options: alasan.map(a => [a, a]) },
+          { id: 'teks', label: 'Alasan (tulis)', type: 'text', value: w.alasan_teks || '' }
         ],
         save: v => {
           if (!v.tanggal) return 'Tanggal wajib diisi.';
           if (!(v.qty > 0)) return 'Jumlah harus lebih dari 0.';
-          const before = { tanggal: w.tanggal, qty_keluar_dasar: w.qty_keluar_dasar, alasan_waste: w.alasan_waste };
-          w.tanggal = v.tanggal; w.qty_keluar_dasar = v.qty; w.alasan_waste = v.alasan;
-          w.kategori_penggunaan = v.alasan === 'Dikonsumsi Pribadi' ? 'PRIBADI' : 'OPERASIONAL'; stampEdit(w, before);
+          if (!String(v.teks || '').trim()) return 'Alasan wajib ditulis.';
+          const before = { tanggal: w.tanggal, qty_keluar_dasar: w.qty_keluar_dasar, alasan_waste: w.alasan_waste, alasan_teks: w.alasan_teks || '' };
+          w.tanggal = v.tanggal; w.qty_keluar_dasar = v.qty; w.alasan_waste = v.alasan; w.alasan_teks = String(v.teks).trim();
+          w.kategori_penggunaan = isPribadiJenis(v.alasan) ? 'PRIBADI' : 'OPERASIONAL'; stampEdit(w, before);
         }
       });
     }
@@ -8041,7 +8216,7 @@
       (appState.premixBatchDetails || []).filter(d => d.kode_bahan === k).forEach(d => { const b = (appState.premixBatches || []).find(x => x.id_batch === d.id_batch); if (b) mv.push({ t: b.tanggal || '', o: 0, grp: 'PREMIX', qty: -Number(d.qty_pakai_dasar || 0), ket: `Dipakai produksi ${nm(b.kode_premix)} (${b.id_batch})`, ref: { type: 'premix', id: b.id_batch } }); });
       (appState.sales || []).forEach(sl => (sl.details || []).forEach(det => { const line = recipeLineAt(det.kode_menu, k, sl.tanggal); if (line) mv.push({ t: sl.tanggal || '', o: 0, grp: 'JUAL', qty: -Number(det.qty_terjual) * Number(line.qty_dasar), ket: `Penjualan ${sl.id_transaksi}: ${det.nama_menu} ×${det.qty_terjual} (@${Number(line.qty_dasar).toLocaleString('id-ID')} ${item.satuan_dasar})`, ref: { type: 'sale', id: sl.id_transaksi } }); }));
       (appState.wasteLogs || []).filter(w => w.kode_item === k).forEach(w => mv.push({ t: w.tanggal || '', o: Number(w.id) || 0, grp: 'WASTE', qty: -Number(w.qty_keluar_dasar || 0),
-        ket: w.kategori_penggunaan === 'RND' ? `RnD: ${w.rnd_nama || w.alasan_waste}` : `Waste: ${w.alasan_waste}`, ref: w.kategori_penggunaan === 'RND' ? null : { type: 'waste', id: w.id } }));
+        ket: w.kategori_penggunaan === 'RND' ? `RnD: ${w.rnd_nama || w.alasan_waste}` : `${w.alasan_waste}${w.alasan_teks ? ' — ' + w.alasan_teks : ''}`, ref: w.kategori_penggunaan === 'RND' ? null : { type: 'waste', id: w.id } }));
       (appState.stockOpnames || []).filter(o => o.status === 'APPROVED' && o.kode_item === k && Number(o.selisih || 0) !== 0).forEach(o => mv.push({ t: o.tanggal || '', o: Number(o.id) || 0, grp: 'OPNAME', qty: Number(o.selisih),
         ket: `Opname: sistem ${Number(o.stok_sistem).toLocaleString('id-ID')} → fisik ${Number(o.hasil_fisik).toLocaleString('id-ID')}${o.awal ? ' • saldo awal stok' : ''}${o.putih ? ' • diputihkan (tanpa efek keuangan)' : (Number(o.selisih) < 0 ? ` • kerugian ${formatRp(o.nilai_rugi || 0)}` : '')}`, ref: null }));
       mv.sort((a, b) => (a.t || '').localeCompare(b.t || '') || a.o - b.o);
@@ -8516,6 +8691,8 @@
       renderAssetSection();
       renderDashboardAndWallets();
       if (typeof renderRoleAccess === 'function') renderRoleAccess();
+      if (typeof renderStrukSettings === 'function') renderStrukSettings();
+      if (typeof updateNotifBadge === 'function') updateNotifBadge();
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -8657,26 +8834,35 @@
       ['edit_riwayat', 'Edit riwayat input (koreksi salah input)'],
       ['bop_aset', 'Input BOP, bayar tagihan biaya tetap & kelola aset']];
     // Operasional tidak menerima data keuangan dari server, jadi sel ini dikunci "tidak".
-    const RA_LOCKED = { operasional: { m: ['keuangan', 'modal', 'aset'], f: ['lihat_laba', 'lihat_gaji', 'edit_riwayat', 'bop_aset'] } };
+    const NOTIF_DEFS = [
+      ['edit_data', 'Data diedit / dihapus (Operasional: "Data Anda dikoreksi")'],
+      ['input_baru', 'Input baru dari orang lain (belanja, waste, premix, absen)'],
+      ['opname', 'Opname menunggu persetujuan / hasil persetujuan'],
+      ['ringkasan_harian', 'Ringkasan penjualan harian'],
+      ['peringatan_stok', 'Peringatan stok di bawah minimum'],
+      ['peringatan_kas', 'Peringatan kas kurang, tagihan, gaji belum dibayar'],
+      ['update_app', 'Info update aplikasi']];
+    const RA_LOCKED = { operasional: { m: ['keuangan', 'modal', 'aset'], f: ['lihat_laba', 'lihat_gaji', 'edit_riwayat', 'bop_aset'], n: ['input_baru', 'ringkasan_harian', 'peringatan_kas'] } };
     const RA_OPS_MENUS = ['dashboard', 'pos', 'penjualan', 'premix', 'waste', 'rnd', 'ringkasan', 'resep', 'stok', 'opname', 'pengeluaran', 'sdm'];
     function raDefault(role) {
       const m = {}, f = {};
       MENU_DEFS.forEach(([k]) => { m[k] = role === 'asisten' ? true : RA_OPS_MENUS.includes(k); });
       FEAT_DEFS.forEach(([k]) => { f[k] = role === 'asisten'; });
-      return { m, f };
+      const n = {}; NOTIF_DEFS.forEach(([k]) => { n[k] = role === 'asisten' || ['edit_data', 'opname', 'peringatan_stok', 'update_app'].includes(k); });
+      return { m, f, n };
     }
     function roleAccess(role) {
       const d = raDefault(role), saved = ((appState.settings || {}).role_access || {})[role] || {};
-      const m = { ...d.m, ...(saved.m || {}) }, f = { ...d.f, ...(saved.f || {}) }, lk = RA_LOCKED[role];
-      if (lk) { lk.m.forEach(k => { m[k] = false; }); lk.f.forEach(k => { f[k] = false; }); }
-      return { m, f };
+      const m = { ...d.m, ...(saved.m || {}) }, f = { ...d.f, ...(saved.f || {}) }, n = { ...d.n, ...(saved.n || {}) }, lk = RA_LOCKED[role];
+      if (lk) { lk.m.forEach(k => { m[k] = false; }); lk.f.forEach(k => { f[k] = false; }); (lk.n || []).forEach(k => { n[k] = false; }); }
+      return { m, f, n };
     }
     function roleCan(kind, key) { if (!currentRole || currentRole === 'owner') return true; const ra = roleAccess(currentRole); return !!(ra[kind] || {})[key]; }
     // Fungsi yang mengubah master/keuangan/pengaturan: hanya Owner (tombol disembunyikan + fungsi diblokir).
     const OWNER_ONLY_FNS = [
       'openItemModal', 'openMenuModal', 'openPremixModal', 'openRecipeLineModal',
       'saveAppSettings', 'saveMasterItemForm', 'saveMenuForm', 'savePremixForm', 'saveRecipeLineForm',
-      'saveWalletInitialBalances', 'saveRoleAccess', 'resetRoleAccess', 'openOpnameApprove', 'opDecide', 'voidOpnameSession', 'openOrphanPurchases', 'deleteOrphanPurchases', 'setCapitalMode', 'submitPengembalianModal', 'submitCashTransfer', 'submitExpenseGaji',
+      'saveWalletInitialBalances', 'saveStrukSettings', 'printStrukTest', 'saveRoleAccess', 'resetRoleAccess', 'openOpnameApprove', 'opDecide', 'voidOpnameSession', 'openOrphanPurchases', 'deleteOrphanPurchases', 'setCapitalMode', 'submitPengembalianModal', 'submitCashTransfer', 'submitExpenseGaji',
       'submitInvestasiDana', 'submitSdmSalaryPayment', 'submitWalletTransfer', 'submitWithdrawProfit',
       'openResetDataModal', 'confirmResetERPData', 'exportERPData',
       'saveEmployeeForm', 'deleteVariantFromDetail', 'addVariantFromDetail', 'openEmpUpdate', 'saveEmpUpdate', 'deleteEmployee', 'linkEmployeeAccount', 'changeEmployeeRole', 'unlinkEmployeeAccount',
@@ -8743,17 +8929,210 @@
       };
     })();
 
+    // ===== Struk (ESC/POS lewat RawBT) =====
+    const STRUK_DEFAULT = { nama: 'Jajap Rasa Kopi', alamat: '', footer: 'Terima kasih! Hayu, ngopi heula.', cols: 32, feed: 4 };
+    function strukSettings() { return { ...STRUK_DEFAULT, ...(((appState.settings || {}).struk) || {}) }; }
+    function strukAscii(t) {
+      return String(t == null ? '' : t).replace(/[•·]/g, '-').replace(/[–—]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+        .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7E]/g, '?');
+    }
+    function strukWrap(t, w) {
+      const out = []; let line = '';
+      strukAscii(t).split(/\s+/).filter(Boolean).forEach(word => {
+        while (word.length > w) { if (line) { out.push(line); line = ''; } out.push(word.slice(0, w)); word = word.slice(w); }
+        if (!line) line = word; else if ((line + ' ' + word).length <= w) line += ' ' + word; else { out.push(line); line = word; }
+      });
+      if (line) out.push(line); return out.length ? out : [''];
+    }
+    const strukRp = n => 'Rp' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+    function strukLR(l, r, w) { l = strukAscii(l); r = strukAscii(r); const sp = Math.max(1, w - l.length - r.length); return (l + ' '.repeat(sp) + r).slice(0, Math.max(w, l.length + 1 + r.length)); }
+    // Hasil: [{t, a:'l'|'c', b:bool, big:bool}]
+    function strukBuild(sale, salinan) {
+      const st = strukSettings(), w = Number(st.cols) || 32, L = [];
+      const dash = { t: '-'.repeat(w), a: 'l' };
+      strukWrap(st.nama, st.nama.length * 2 <= w ? Math.floor(w / 2) : w).forEach(x => L.push({ t: x, a: 'c', b: true, big: st.nama.length * 2 <= w }));
+      if (st.alamat) strukWrap(st.alamat, w).forEach(x => L.push({ t: x, a: 'c' }));
+      L.push(dash);
+      L.push({ t: strukLR('No', sale.id_transaksi || '-', w), a: 'l' });
+      L.push({ t: strukLR('Tgl', (sale.tanggal || '') + (sale.jam ? ' ' + sale.jam : ''), w), a: 'l' });
+      if (sale.diinput_oleh) L.push({ t: strukLR('Kasir', sale.diinput_oleh, w), a: 'l' });
+      L.push(dash);
+      let total = 0, cup = 0;
+      (sale.details || []).forEach(d => {
+        const q = Number(d.qty_terjual || 0), p = Number(d.harga_satuan || 0), sub = q * p; total += sub; cup += q;
+        strukWrap(d.nama_menu || d.kode_menu, w).forEach(x => L.push({ t: x, a: 'l' }));
+        L.push({ t: strukLR('  ' + q + ' x ' + strukRp(p), strukRp(sub), w), a: 'l' });
+      });
+      L.push(dash);
+      L.push({ t: strukLR('Total (' + cup + ' item)', strukRp(total), w), a: 'l', b: true });
+      L.push({ t: strukLR('Bayar', sale.metode_bayar || 'Tunai', w), a: 'l' });
+      if (sale.metode_bayar !== 'QRIS' && Number(sale.bayar_diterima) > 0) {
+        L.push({ t: strukLR('Diterima', strukRp(sale.bayar_diterima), w), a: 'l' });
+        L.push({ t: strukLR('Kembali', strukRp(Math.max(0, sale.bayar_diterima - total)), w), a: 'l' });
+      }
+      if (sale.catatan) { L.push(dash); strukWrap('Cat: ' + sale.catatan, w).forEach(x => L.push({ t: x, a: 'l' })); }
+      L.push(dash);
+      if (salinan) L.push({ t: '*** SALINAN ***', a: 'c', b: true });
+      if (st.footer) strukWrap(st.footer, w).forEach(x => L.push({ t: x, a: 'c' }));
+      return L;
+    }
+    function strukText(lines, w) {
+      return lines.map(l => { const t = l.big ? l.t : l.t; if (l.a === 'c') { const pad = Math.max(0, Math.floor((w - (l.big ? t.length * 2 : t.length)) / 2)); return ' '.repeat(pad) + t; } return t; }).join('\n');
+    }
+    function strukBytes(lines) {
+      const st = strukSettings(), enc = [];
+      const push = (...b) => b.forEach(x => enc.push(x));
+      const text = t => { for (const ch of strukAscii(t)) enc.push(ch.charCodeAt(0)); };
+      push(0x1B, 0x40);                                   // inisialisasi
+      push(0x1B, 0x4D, Number(st.cols) >= 40 ? 1 : 0);    // font A / B
+      lines.forEach(l => {
+        push(0x1B, 0x61, l.a === 'c' ? 1 : 0);
+        push(0x1B, 0x45, l.b ? 1 : 0);
+        push(0x1D, 0x21, l.big ? 0x11 : 0x00);
+        text(l.t); push(0x0A);
+      });
+      push(0x1B, 0x45, 0, 0x1D, 0x21, 0, 0x1B, 0x61, 0);
+      for (let i = 0; i < (Number(st.feed) || 4); i++) push(0x0A);
+      return new Uint8Array(enc);
+    }
+    let strukCurrent = null;
+    function strukSendRawBT(bytes) {
+      let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+      const b64 = btoa(bin);
+      if (!/Android/i.test(navigator.userAgent)) { showToast('Cetak langsung hanya di HP Android dengan RawBT. Gunakan "Cetak lewat menu cetak".', 'error'); return false; }
+      window.location.href = 'intent:base64,' + b64 + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+      return true;
+    }
+    function printSale(sale, salinan) {
+      const lines = strukBuild(sale, salinan);
+      strukCurrent = { lines, text: strukText(lines, Number(strukSettings().cols) || 32) };
+      if (!strukSendRawBT(strukBytes(lines))) openStrukPreview();
+    }
+    function reprintSale(id) {
+      const sale = (appState.sales || []).find(x => x.id_transaksi === id); if (!sale) return;
+      const lines = strukBuild(sale, true);
+      strukCurrent = { lines, text: strukText(lines, Number(strukSettings().cols) || 32) };
+      openStrukPreview();
+    }
+    function openStrukPreview() {
+      document.getElementById('struk-preview').textContent = strukCurrent.text;
+      document.getElementById('modal-struk').classList.remove('hidden');
+    }
+    function strukPrintRawBT() { if (strukCurrent) strukSendRawBT(strukBytes(strukCurrent.lines)); }
+    function strukPrintBrowser() {
+      if (!strukCurrent) return;
+      document.getElementById('struk-print-area').textContent = strukCurrent.text; window.print();
+    }
+    function printStrukTest() {
+      saveStrukSettings(true);
+      const w = Number(strukSettings().cols) || 32; let ruler = '';
+      for (let i = 1; i <= w; i++) ruler += String(i % 10);
+      const lines = [{ t: 'TES PRINTER', a: 'c', b: true, big: true }, { t: '|' + ruler.slice(1, w - 1) + '|', a: 'l' }, { t: ruler, a: 'l' },
+        { t: 'Lebar ' + w + ' karakter', a: 'c' }, { t: 'Jika kiri/kanan terpotong,', a: 'c' }, { t: 'kecilkan lebar baris.', a: 'c' }];
+      strukCurrent = { lines, text: strukText(lines, w) };
+      if (!strukSendRawBT(strukBytes(lines))) openStrukPreview();
+    }
+    function renderStrukSettings() {
+      const n = document.getElementById('st-nama'); if (!n || document.querySelector('#tab-pengaturan input:focus, #tab-pengaturan select:focus')) return;
+      const st = strukSettings(); n.value = st.nama; document.getElementById('st-alamat').value = st.alamat; document.getElementById('st-footer').value = st.footer;
+      document.getElementById('st-cols').value = String(st.cols); document.getElementById('st-feed').value = st.feed;
+    }
+    function saveStrukSettings(silent) {
+      if (!isOwner()) return;
+      const cols = Number(document.getElementById('st-cols').value) || 32, feed = Math.max(1, Math.min(10, Number(document.getElementById('st-feed').value) || 4));
+      appState.settings = { ...(appState.settings || {}), struk: { nama: document.getElementById('st-nama').value.trim() || STRUK_DEFAULT.nama, alamat: document.getElementById('st-alamat').value.trim(), footer: document.getElementById('st-footer').value.trim(), cols, feed } };
+      saveLocalState(); if (silent !== true) showToast('Pengaturan struk disimpan.');
+    }
+    // ===== Notifikasi =====
+    const APP_VERSION = 'v30';
+    const APP_CHANGELOG = [
+      { v: 'v30', judul: 'Lebih hemat kuota & cetak struk', owner: 'Aplikasi kini lebih hemat kuota & kuota server: pengecekan data baru ringan dan berhenti saat aplikasi ditutup/di latar belakang. Juga ada cetak struk (Android + RawBT).', asisten: 'Aplikasi kini lebih hemat kuota & kuota server: pengecekan data baru ringan dan berhenti saat aplikasi ditutup/di latar belakang. Juga ada cetak struk (Android + RawBT).', operasional: 'Aplikasi kini lebih hemat kuota & kuota server: pengecekan data baru ringan dan berhenti saat aplikasi ditutup/di latar belakang. Juga ada cetak struk (Android + RawBT).' },
+      { v: 'v26', judul: 'Notifikasi, hak akses & opname baru', owner: 'Ada lonceng notifikasi (perubahan data, input baru, persetujuan opname, peringatan). Tabel Hak Akses & notifikasi per role ada di Pengaturan. Stok Opname kini bertanggal dengan pemutihan dan persetujuan Owner. Menu disusun ulang. Titik impas simulator diperbaiki.',
+        asisten: 'Ada lonceng notifikasi (perubahan data, input baru, peringatan). Angka keuangan kini sama dengan Owner. Stok Opname baru: hasil input menunggu persetujuan Owner. Menu disusun ulang.',
+        operasional: 'Ada lonceng notifikasi. Stok Opname baru: hasil input menunggu persetujuan Owner. Menu disusun ulang.' }];
+    let notifState = { items: [], digest: [], unread: 0, loaded: false };
+    const notifSeenKey = () => 'jajap_seen_ver_' + ((currentProfile && (currentProfile.login_id || currentProfile.nama)) || 'lokal');
+    function notifSeenVer() { try { return localStorage.getItem(notifSeenKey()) || ''; } catch (e) { return ''; } }
+    function notifUpdateUnseen() { return roleCan('n', 'update_app') && notifSeenVer() !== APP_VERSION; }
+    async function fetchNotifications() {
+      if (!isCloudConnected || !supabaseClient || !currentRole) { updateNotifBadge(); return; }
+      try {
+        const panelOpen = !document.getElementById('modal-notif').classList.contains('hidden');
+        let res = await supabaseClient.rpc('get_notifications', egressLite ? { p_limit: panelOpen ? 60 : 1, p_digest: panelOpen } : { p_limit: 60 });
+        if (res.error && egressLite && isMissingRpcError(res.error)) { egressLite = false; res = await supabaseClient.rpc('get_notifications', { p_limit: 60 }); }
+        const { data, error } = res;
+        if (error) throw error;
+        if (egressLite && !panelOpen) notifState = { ...notifState, unread: Number(data.unread || 0) };
+        else notifState = { items: data.items || [], digest: data.digest || [], unread: Number(data.unread || 0), loaded: true };
+      } catch (e) { console.warn('Notifikasi gagal dimuat:', e && e.message); }
+      updateNotifBadge();
+      if (!document.getElementById('modal-notif').classList.contains('hidden')) renderNotifPanel();
+    }
+    function computeAlerts() {
+      const out = [];
+      if (!currentRole) return out;
+      try {
+        if (roleCan('n', 'peringatan_stok')) {
+          const low = (appState.items || []).filter(i => Number(i.min_stok_dasar || 0) > 0 && computeStockForItem(i).stokAkhirDasar <= Number(i.min_stok_dasar));
+          if (low.length) out.push({ tone: 'amber', judul: `Stok di bawah minimum (${low.length} barang)`, detail: low.slice(0, 6).map(i => i.nama_item).join(', ') + (low.length > 6 ? ` +${low.length - 6} lagi` : '') });
+        }
+        if (currentRole !== 'operasional' && roleCan('n', 'peringatan_kas')) {
+          const K = computeKasCukup();
+          if (K && K.kasBebas < 0) out.push({ tone: 'red', judul: `Kas kurang ${formatRp(Math.abs(K.kasBebas))} untuk kewajiban`, detail: 'Lihat menu Keuangan > Kecukupan Kas.' });
+          const pay = getMonthlyPayrollSummary(activeMonth);
+          if (pay && Number(pay.sisaBelumDibayar || 0) > 0) out.push({ tone: 'amber', judul: `Gaji belum dibayar ${formatRp(pay.sisaBelumDibayar)} (${activeMonth})`, detail: '' });
+        }
+        if (currentRole !== 'operasional' && roleCan('n', 'opname')) {
+          const n = new Set((appState.stockOpnames || []).filter(o => o.status === 'PENDING').map(o => o.sesi_id || o.id)).size;
+          if (n) out.push({ tone: 'amber', judul: `${n} sesi opname menunggu persetujuan Owner`, detail: 'Buka menu Stok Opname > Riwayat.' });
+        }
+      } catch (e) { console.warn('Peringatan gagal dihitung:', e && e.message); }
+      return out;
+    }
+    function updateNotifBadge() {
+      const b = document.getElementById('notif-badge'), d = document.getElementById('notif-dot'); if (!b) return;
+      const n = Number(notifState.unread || 0) + (notifUpdateUnseen() ? 1 : 0);
+      b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', n === 0);
+      d.classList.toggle('hidden', computeAlerts().length === 0);
+    }
+    function openNotifPanel() { document.getElementById('modal-notif').classList.remove('hidden'); renderNotifPanel(); fetchNotifications(); }
+    async function closeNotifPanel() {
+      document.getElementById('modal-notif').classList.add('hidden');
+      try { localStorage.setItem(notifSeenKey(), APP_VERSION); } catch (e) { /* abaikan */ }
+      if (isCloudConnected && supabaseClient && notifState.unread > 0) {
+        try { await supabaseClient.rpc('mark_notifs_read'); notifState.items.forEach(i => { i.unread = false; }); notifState.unread = 0; } catch (e) { /* abaikan */ }
+      }
+      updateNotifBadge();
+    }
+    function renderNotifPanel() {
+      const box = document.getElementById('notif-body'); if (!box) return;
+      const fmtT = v => { const t = String(v || '').replace('T', ' '); return escHtml(t.slice(0, 16)); };
+      const aksiIcon = { baru: '➕', edit: '✎', hapus: '🗑️', opname_pending: '📋', opname_hasil: '✅', ringkasan: '📈' };
+      const card = (icon, judul, detail, meta, cls) => `<div class="rounded-xl border p-2.5 text-xs ${cls}"><div class="font-bold text-coffee-900">${icon} ${escHtml(judul)}</div>${detail ? `<div class="text-coffee-700 mt-0.5">${escHtml(detail)}</div>` : ''}${meta ? `<div class="text-[10px] text-coffee-500 mt-0.5">${meta}</div>` : ''}</div>`;
+      const parts = [];
+      computeAlerts().forEach(a => parts.push(card('⚠️', a.judul, a.detail, 'Peringatan saat ini', a.tone === 'red' ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50')));
+      if (roleCan('n', 'update_app')) {
+        const cl = APP_CHANGELOG[0];
+        parts.push(card('🆕', `Update aplikasi ${cl.v}: ${cl.judul}`, cl[currentRole] || cl.operasional, notifUpdateUnseen() ? 'Baru' : 'Sudah dibaca', notifUpdateUnseen() ? 'border-sky-300 bg-sky-50' : 'border-coffee-200 bg-white'));
+      }
+      (notifState.digest || []).slice().reverse().forEach(d => parts.push(card('📈', d.judul, d.detail, escHtml(String(d.at || '')), 'border-coffee-200 bg-white')));
+      (notifState.items || []).forEach(i => parts.push(card(aksiIcon[i.aksi] || '•', i.judul, i.detail, fmtT(i.at), i.unread ? 'border-sky-300 bg-sky-50' : 'border-coffee-200 bg-white')));
+      box.innerHTML = parts.join('') || '<p class="text-center text-coffee-500 text-xs py-6">Belum ada notifikasi.</p>';
+      document.getElementById('notif-offline').classList.toggle('hidden', !!isCloudConnected);
+    }
     let raDraft = null;
     function renderRoleAccess() {
       const body = document.getElementById('ra-body'); if (!body || currentRole !== 'owner') return;
       if (body.contains(document.activeElement) && raDraft) return;
       raDraft = raDraft || { asisten: roleAccess('asisten'), operasional: roleAccess('operasional') };
+      ['asisten', 'operasional'].forEach(r => { if (!raDraft[r].n) raDraft[r].n = roleAccess(r).n; });
       const cell = (role, kind, key) => { const lk = (RA_LOCKED[role] || {})[kind] || [];
         return lk.includes(key) ? '<td class="py-2 px-3 text-center bg-coffee-50 text-coffee-400">—</td>'
           : `<td class="py-2 px-3 text-center"><input type="checkbox" ${raDraft[role][kind][key] ? 'checked' : ''} onchange="raDraft['${role}']['${kind}']['${key}']=this.checked"></td>`; };
       const row = (kind, key, label) => `<tr><td class="py-2 px-3 font-semibold">${escHtml(label)}</td><td class="py-2 px-3 text-center text-emerald-700">✔</td>${cell('asisten', kind, key)}${cell('operasional', kind, key)}</tr>`;
       body.innerHTML = '<tr class="bg-coffee-50"><td colspan="4" class="py-1.5 px-3 font-extrabold text-[10px] uppercase tracking-wider text-coffee-600">Menu</td></tr>' + MENU_DEFS.map(([k, l]) => row('m', k, l)).join('')
-        + '<tr class="bg-coffee-50"><td colspan="4" class="py-1.5 px-3 font-extrabold text-[10px] uppercase tracking-wider text-coffee-600">Fitur</td></tr>' + FEAT_DEFS.map(([k, l]) => row('f', k, l)).join('');
+        + '<tr class="bg-coffee-50"><td colspan="4" class="py-1.5 px-3 font-extrabold text-[10px] uppercase tracking-wider text-coffee-600">Fitur</td></tr>' + FEAT_DEFS.map(([k, l]) => row('f', k, l)).join('')
+        + '<tr class="bg-coffee-50"><td colspan="4" class="py-1.5 px-3 font-extrabold text-[10px] uppercase tracking-wider text-coffee-600">Notifikasi</td></tr>' + NOTIF_DEFS.map(([k, l]) => row('n', k, l)).join('');
     }
     function saveRoleAccess() {
       if (!isOwner() || !raDraft) return;
@@ -9658,10 +10037,9 @@
   </div>
 
 
-  <script>
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW gagal:', e)));
     }
-  </script>
+
 </body>
 </html>
