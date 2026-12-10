@@ -5385,8 +5385,8 @@
         const sel = r.fisik - r.sistem, t = opTone(sel);
         const fisikCell = approve ? `<input type="number" step="any" min="0" value="${Math.round(r.fisik * 100) / 100}" onchange="opEditFisik(${i},this.value)" class="w-24 px-2 py-1 rounded-lg border border-coffee-300 text-right font-bold" />` : `${opF(r.fisik)}`;
         const putih = !owner ? '' : (sel === 0 ? '<td class="py-2 px-3 text-center text-coffee-400">-</td>'
-          : r.awal ? '<td class="py-2 px-3 text-center"><label class="text-[10px] font-bold text-violet-800"><input type="checkbox" checked disabled> Saldo awal</label></td>'
-          : `<td class="py-2 px-3 text-center"><input type="checkbox" ${r.putih ? 'checked' : ''} onchange="opTogglePutih(${i},this.checked)"></td>`);
+          : r.awal ? `<td class="py-2 px-3 text-center"><label class="inline-flex flex-col items-center gap-0.5 text-[10px] font-bold text-violet-800 cursor-pointer"><input type="checkbox" style="width:22px;height:22px" ${r.putih ? 'checked' : ''} onchange="opTogglePutih(${i},this.checked)">Opname pertama</label></td>`
+          : `<td class="py-2 px-3 text-center"><input type="checkbox" style="width:22px;height:22px" ${r.putih ? 'checked' : ''} onchange="opTogglePutih(${i},this.checked)"></td>`);
         return `<tr class="${r.janggal ? 'bg-amber-50' : ''}"><td class="py-2 px-3 font-semibold">${escHtml(r.nama)}${r.janggal ? '<span class="block text-[10px] text-amber-800 font-bold">⚠ Selisih besar — periksa satuan/angka</span>' : ''}</td>
           <td class="py-2 px-3 text-right whitespace-nowrap">${opF(r.sistem)} ${escHtml(r.satuan)}</td><td class="py-2 px-3 text-right whitespace-nowrap">${fisikCell} ${approve ? '' : escHtml(r.satuan)}</td>
           <td class="py-2 px-3 text-right font-bold whitespace-nowrap ${sel > 0 ? 'text-sky-700' : sel < 0 ? 'text-red-700' : 'text-emerald-700'}">${sel > 0 ? '+' : ''}${opF(sel)}</td>
@@ -5398,7 +5398,7 @@
     function opUpdateSummary() {
       const d = opDraft; let lebih = 0, kurang = 0, cocok = 0, rugi = 0, putihNilai = 0;
       d.rows.forEach(r => { const sel = r.fisik - r.sistem; if (sel > 0) lebih++; else if (sel < 0) kurang++; else cocok++;
-        if (sel !== 0) { const nilai = Math.abs(sel) * r.price; if (r.awal || r.putih) putihNilai += nilai; else if (sel < 0) rugi += nilai; } });
+        if (sel !== 0) { const nilai = Math.abs(sel) * r.price; if (r.putih) putihNilai += nilai; else if (sel < 0) rugi += nilai; } });
       const owner = opIsOwner();
       document.getElementById('opr-summary').innerHTML = `<p><b>${d.rows.length}</b> barang: <b class="text-emerald-700">${cocok} cocok</b>, <b class="text-sky-700">${lebih} lebih</b>, <b class="text-red-700">${kurang} kurang</b>.</p>`
         + (owner ? `<p>Kerugian stok yang masuk keuangan (mengurangi laba, nilainya dipindah ke Dompet HPP): <b>${formatRp(Math.round(rugi))}</b>. Diputihkan / saldo awal (tanpa efek keuangan): <b>${formatRp(Math.round(putihNilai))}</b>.</p>`
@@ -5411,7 +5411,7 @@
     function opFinalize(line, putihTick) {
       const itm = appState.items.find(i => i.kode_item === line.kode_item); if (!itm) { line.status = 'REJECTED'; return; }
       const sistem = opSistem(itm, line.tanggal, line.id), sel = Number(line.hasil_fisik) - sistem, awal = !opHasPrior(line.kode_item, line);
-      const putih = awal || !!putihTick, nilai = Math.abs(sel) * getUnitPrice(line.kode_item);
+      const putih = (putihTick === undefined || putihTick === null) ? awal : !!putihTick, nilai = Math.abs(sel) * getUnitPrice(line.kode_item);
       Object.assign(line, { stok_sistem: sistem, selisih: sel, awal, putih: sel !== 0 && putih, nilai_rugi: (!putih && sel < 0) ? Math.round(nilai) : 0, nilai_putih: (sel !== 0 && putih) ? Math.round(nilai) : 0,
         status: 'APPROVED', disetujui_oleh: currentProfile.nama || currentProfile.login_id || 'Owner', disetujui_pada: new Date().toISOString() });
     }
