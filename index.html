@@ -5198,6 +5198,7 @@
       if (!tbody) return;
 
       { const ob = document.getElementById('btn-orphan'); if (ob) { const n = (currentRole === 'owner') ? orphanPurchases().length : 0; ob.classList.toggle('hidden', n === 0); ob.textContent = `🧹 Cek stok tanpa catatan uang (${n})`; } }
+      sortItemsByKode();
       const list = appState.items.filter(i => filterCat === 'ALL' || i.kategori === filterCat);
       tbody.innerHTML = list.map(item => {
         const st = computeStockForItem(item, activeMonth);
@@ -8715,7 +8716,15 @@
     }
 
     let raSig = '';
+    // Urutkan barang menurut kode (BB-01, BB-02, ... BB-10 ...) agar daftar & pilihan selalu berurutan.
+    function sortItemsByKode() {
+      if (!Array.isArray(appState.items)) return;
+      const key = c => { const m = String(c || '').match(/^([A-Za-z]*)[-_ ]?(\d*)/); return [(m[1] || '').toUpperCase(), Number(m[2] || 0)]; };
+      const ORDER = { BB: 1, KM: 2, PMX: 3 };
+      appState.items.sort((a, b) => { const x = key(a.kode_item), y = key(b.kode_item); return ((ORDER[x[0]] || 9) - (ORDER[y[0]] || 9)) || x[0].localeCompare(y[0]) || (x[1] - y[1]) || String(a.kode_item).localeCompare(String(b.kode_item)); });
+    }
     function refreshAllViews() {
+      sortItemsByKode();
       if (currentRole && JSON.stringify(((appState.settings || {}).role_access) || {}) !== raSig) applyRoleUI();
       document.querySelectorAll('.label-periode').forEach(el => { el.textContent = activeMonth; });
       populateExpenseItemDropdowns();
