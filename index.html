@@ -363,7 +363,7 @@
                 <span id="pos-total-hpp" class="font-bold text-coffee-800">Rp0</span>
               </div>
               <div class="flex justify-between text-xs text-coffee-700">
-                <span>Alokasi Dompet Laba Kotor:</span>
+                <span>Laba Kotor (→ Cadangan &amp; Operasional):</span>
                 <span id="pos-total-profit" class="font-bold text-emerald-700">Rp0</span>
               </div>
               <div class="flex justify-between items-baseline pt-1.5 border-t border-coffee-200">
@@ -532,9 +532,10 @@
               <div>
                 <label class="block text-[11px] font-semibold text-sky-950 mb-1">Dompet Tujuan</label>
                 <select id="inv-dompet" class="w-full px-2.5 py-2 text-xs font-bold rounded-xl border border-sky-300 bg-white">
-                  <option value="Dompet HPP">1. Dompet HPP</option>
-                  <option value="Dompet Operasional">2. Dompet Cadangan</option>
-                  <option value="Dompet Bersih">4. Dompet Bersih</option>
+                  <option value="HPP">1. Dompet HPP</option>
+                  <option value="OPS">2. Dompet Operasional</option>
+                  <option value="CAD">3. Dompet Cadangan</option>
+                  <option value="ASET">4. Dana Aset</option>
                 </select>
               </div>
               <div>
@@ -572,21 +573,21 @@
                 </div>
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Saldo Awal Laba Kotor</label>
+                <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Saldo Awal Cadangan</label>
                 <div class="rp-input-wrap bg-white">
                   <span class="rp-prefix">Rp</span>
-                  <input type="number" id="init-wallet-gross" />
+                  <input type="number" id="init-wallet-cad" />
                 </div>
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Saldo Awal Dompet Bersih</label>
+                <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Saldo Awal Dana Aset</label>
                 <div class="rp-input-wrap bg-white">
                   <span class="rp-prefix">Rp</span>
-                  <input type="number" id="init-wallet-net" />
+                  <input type="number" id="init-wallet-aset" />
                 </div>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-coffee-200">
+<div class="grid grid-cols-2 gap-2 pt-1 border-t border-coffee-200">
               <div>
                 <label class="block text-[11px] font-semibold text-coffee-700 mb-1">Porsi Kas Tunai Awal</label>
                 <div class="rp-input-wrap bg-white">
@@ -608,14 +609,14 @@
           </form>
 
           <form id="form-cap-kembali" onsubmit="submitPengembalianModal(event)" class="hidden space-y-3 bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-200">
-            <p class="text-[11px] text-indigo-900">Mengembalikan uang pribadi owner yang pernah disuntik (Investasi Dana). <strong>Bukan profit</strong> — tidak mengubah laba usaha, hanya memotong dompet terpilih dan Kas Real.</p>
+            <p class="text-[11px] text-indigo-900">Mengembalikan uang pribadi owner yang pernah disuntik (Investasi Dana). <strong>Bukan profit</strong> — tidak mengubah laba usaha, hanya memotong Dompet Operasional (maks. sebesar saldo bebas) dan Kas Real.</p>
             <p id="pm-sisa" class="text-[11px] font-bold text-indigo-900"></p>
             <div class="grid grid-cols-2 gap-2">
               <div><label class="block text-[11px] font-semibold text-indigo-950 mb-1">Tanggal</label><input type="date" id="pm-tanggal" required class="w-full px-2.5 py-2 text-xs rounded-xl border border-indigo-300 bg-white" /></div>
               <div><label class="block text-[11px] font-semibold text-indigo-950 mb-1">Kanal Dana Keluar</label><select id="pm-kanal" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-indigo-300 bg-white"><option value="Tunai">💵 Kas Tunai Laci</option><option value="QRIS">📱 Saldo QRIS / Transfer</option></select></div>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <div><label class="block text-[11px] font-semibold text-indigo-950 mb-1">Diambil dari Dompet</label><select id="pm-dompet" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-indigo-300 bg-white"><option value="Dompet Bersih">Dompet Bersih</option><option value="Dompet Laba Kotor">Dompet Laba Kotor</option><option value="Dompet HPP">Dompet HPP</option></select></div>
+              <div><label class="block text-[11px] font-semibold text-indigo-950 mb-1">Diambil dari</label><div class="px-2.5 py-2 text-xs font-semibold rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900">Dompet Operasional</div></div>
               <div><label class="block text-[11px] font-semibold text-indigo-950 mb-1">Nominal</label><div class="rp-input-wrap bg-white border-indigo-300"><span class="rp-prefix">Rp</span><input type="number" min="1" id="pm-nominal" required placeholder="100000" /></div></div>
             </div>
             <input type="text" id="pm-ket" placeholder="Keterangan (opsional)" class="w-full px-2.5 py-2 text-xs rounded-xl border border-indigo-300 bg-white" />
@@ -623,7 +624,7 @@
           </form>
 
           <form id="form-cap-tarik" onsubmit="submitWithdrawProfit(event)" class="hidden space-y-3 bg-emerald-50/80 p-3.5 rounded-xl border border-emerald-200">
-            <p class="text-[11px] text-emerald-900">Memotong saldo <strong>Dompet Bersih</strong> dan <strong>Kas Real</strong> tanpa mengubah angka Laba Bersih usaha.</p>
+            <p class="text-[11px] text-emerald-900">Memotong <strong>Dompet Operasional</strong> (maks. sebesar saldo bebas) dan <strong>Kas Real</strong> tanpa mengubah angka Laba Bersih usaha.</p>
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] font-semibold text-emerald-900 mb-1">Tanggal Tarik</label>
@@ -723,9 +724,9 @@
           </form>
 
           <form id="form-wallet-transfer" onsubmit="submitWalletTransfer(event)" class="space-y-3 bg-emerald-50/80 p-4 sm:p-5 rounded-2xl border border-emerald-200 shadow-sm">
-            <div><h4 class="text-xs font-bold text-emerald-950">🔄 Transfer Antar Dompet</h4><p class="text-[11px] text-emerald-800 mt-1">Memindahkan saldo antar Dompet HPP, Laba Kotor, Operasional, dan Bersih. Tidak dicatat sebagai pendapatan atau biaya.</p></div>
+            <div><h4 class="text-xs font-bold text-emerald-950">🔄 Transfer Antar Dompet</h4><p class="text-[11px] text-emerald-800 mt-1">Memindahkan saldo antar Dompet HPP, Operasional, Cadangan, dan Dana Aset (Cadangan tidak bisa dipindah keluar). Tidak dicatat sebagai pendapatan atau biaya.</p></div>
             <div class="grid grid-cols-2 gap-2"><div><label class="block text-[11px] font-semibold mb-1">Tanggal</label><input type="date" id="wallet-transfer-tanggal" required class="w-full px-2.5 py-2 text-xs rounded-xl border border-emerald-300 bg-white"></div><div><label class="block text-[11px] font-semibold mb-1">Nominal</label><input type="number" min="1" step="1" id="wallet-transfer-nominal" required placeholder="100000" class="w-full px-2.5 py-2 text-xs rounded-xl border border-emerald-300 bg-white"></div></div>
-            <div class="grid grid-cols-2 gap-2"><div><label class="block text-[11px] font-semibold mb-1">Dari Dompet</label><select id="wallet-transfer-from" class="w-full px-2.5 py-2 text-xs rounded-xl border border-emerald-300 bg-white"><option>Dompet HPP</option><option>Dompet Laba Kotor</option><option value="Dompet Operasional">Dompet Cadangan</option><option>Dompet Bersih</option></select></div><div><label class="block text-[11px] font-semibold mb-1">Ke Dompet</label><select id="wallet-transfer-to" class="w-full px-2.5 py-2 text-xs rounded-xl border border-emerald-300 bg-white"><option value="Dompet Operasional">Dompet Cadangan</option><option>Dompet HPP</option><option>Dompet Laba Kotor</option><option>Dompet Bersih</option></select></div></div>
+            <div class="grid grid-cols-2 gap-2"><div><label class="block text-[11px] font-semibold mb-1">Dari Dompet</label><select id="wallet-transfer-from" class="w-full px-2.5 py-2 text-xs rounded-xl border border-emerald-300 bg-white"><option value="OPS">Dompet Operasional</option><option value="HPP">Dompet HPP</option><option value="ASET">Dana Aset</option></select></div><div><label class="block text-[11px] font-semibold mb-1">Ke Dompet</label><select id="wallet-transfer-to" class="w-full px-2.5 py-2 text-xs rounded-xl border border-emerald-300 bg-white"><option value="HPP">Dompet HPP</option><option value="OPS">Dompet Operasional</option><option value="CAD">Dompet Cadangan</option><option value="ASET">Dana Aset</option></select></div></div>
             <input type="text" id="wallet-transfer-ket" maxlength="140" placeholder="Alasan transfer (wajib)" required class="w-full px-3 py-2 text-xs rounded-xl border border-emerald-300 bg-white">
             <div id="wallet-transfer-history" class="text-[10px] text-emerald-900 border-t border-emerald-200 pt-2">Belum ada riwayat transfer dompet.</div>
             <button type="submit" class="touch-btn w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs">Simpan Transfer Antar Dompet</button>
@@ -1013,54 +1014,61 @@
         </div>
 
         <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div role="button" tabindex="0" onclick="openWalletDetail('hpp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWalletDetail('hpp')}" class="cursor-pointer hover:shadow-md hover:border-coffee-400 transition bg-white rounded-2xl border border-coffee-200 p-4 shadow-sm flex flex-col justify-between">
+          <div role="button" tabindex="0" onclick="openWalletDetail('hpp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWalletDetail('hpp')}" class="cursor-pointer hover:shadow-md transition bg-white rounded-2xl border border-coffee-200 p-4 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-coffee-700">1. Dompet HPP</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-coffee-900">1. Dompet HPP</span>
                 <span class="text-base">🫘</span>
               </div>
               <p id="wallet-hpp" class="font-display font-extrabold text-xl text-coffee-900 mt-1">Rp0</p>
             </div>
-            <p class="text-[11px] text-coffee-600 mt-2">Modal putaran belanja bahan baku, premix &amp; kemasan.</p>
+            <p id="wallet-hpp-cap" class="text-[11px] text-coffee-900 mt-2">Jatah belanja bahan baku, premix &amp; kemasan. Terisi dari HPP setiap penjualan.</p>
           </div>
 
           <div role="button" tabindex="0" onclick="openWalletDetail('ops')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWalletDetail('ops')}" class="cursor-pointer hover:shadow-md transition bg-amber-50/80 rounded-2xl border border-amber-200 p-4 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-900">2. Dompet Cadangan</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-900">2. Dompet Operasional</span>
                 <span class="text-base">⚡</span>
               </div>
               <p id="wallet-ops" class="font-display font-extrabold text-xl text-amber-900 mt-1">Rp0</p>
             </div>
-            <p id="wallet-ops-cap" class="text-[11px] text-amber-800 mt-2">Disisihkan dari laba kotor setiap bulan (dibatasi biaya tetap N bulan). Dipakai menutup kekurangan gaji &amp; biaya tetap.</p>
+            <p id="wallet-ops-cap" class="text-[11px] text-amber-900 mt-2">Gaji, biaya tetap, BOP, tarik laba. Terisi dari laba kotor.</p>
           </div>
 
-          <div role="button" tabindex="0" onclick="openWalletDetail('gross')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWalletDetail('gross')}" class="cursor-pointer hover:shadow-md transition bg-orange-50/80 rounded-2xl border border-orange-200 p-4 shadow-sm flex flex-col justify-between">
+          <div role="button" tabindex="0" onclick="openWalletDetail('cad')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWalletDetail('cad')}" class="cursor-pointer hover:shadow-md transition bg-orange-50/80 rounded-2xl border border-orange-200 p-4 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-orange-900">3. Dompet Laba Kotor</span>
-                <span class="text-base">📈</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-orange-900">3. Dompet Cadangan</span>
+                <span class="text-base">🛡️</span>
               </div>
-              <p id="wallet-gross" class="font-display font-extrabold text-xl text-orange-900 mt-1">Rp0</p>
+              <p id="wallet-cad" class="font-display font-extrabold text-xl text-orange-900 mt-1">Rp0</p>
             </div>
-            <p id="wallet-gross-cap" class="text-[11px] text-orange-800 mt-2">Margin kotor berjalan sebelum dikurangi gaji &amp; biaya tetap.</p>
+            <p id="wallet-cad-cap" class="text-[11px] text-orange-900 mt-2">Disisihkan dari laba kotor; menutup kekurangan Operasional.</p>
           </div>
 
-          <div role="button" tabindex="0" onclick="openWalletDetail('net')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWalletDetail('net')}" class="cursor-pointer hover:shadow-md transition bg-emerald-50 rounded-2xl border border-emerald-200 p-4 shadow-sm flex flex-col justify-between">
+          <div role="button" tabindex="0" onclick="openWalletDetail('aset')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWalletDetail('aset')}" class="cursor-pointer hover:shadow-md transition bg-emerald-50 rounded-2xl border border-emerald-200 p-4 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-900">4. Dompet Bersih (Owner)</span>
-                <span class="text-base">💰</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">4. Dana Aset</span>
+                <span class="text-base">🧰</span>
               </div>
-              <p id="wallet-net" class="font-display font-extrabold text-xl text-emerald-800 mt-1">Rp0</p>
-              <div id="wallet-net-sub" class="text-[10px] text-emerald-900 mt-1 space-y-0.5"></div>
+              <p id="wallet-aset" class="font-display font-extrabold text-xl text-emerald-800 mt-1">Rp0</p>
             </div>
-            <p class="text-[11px] text-emerald-800 mt-2">Profit usaha setelah semua biaya. Tidak minus; kekurangan tampil sebagai defisit berjalan.</p>
+            <p id="wallet-aset-cap" class="text-[11px] text-emerald-800 mt-2">Penyisihan penyusutan untuk beli/ganti peralatan.</p>
           </div>
         </div>
       </div>
 
+      <div id="finance-status-board" data-ops-hide></div>
+
       <div id="pemenuhan-board" data-ops-hide></div>
+
+      <div id="report-card" data-owner-only class="bg-white rounded-2xl border border-coffee-200 p-4 shadow-sm flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[200px]"><h3 class="font-display font-bold text-sm text-coffee-900">Laporan Bulanan (PDF)</h3><p class="text-[11px] text-coffee-600">Ringkasan keuangan, dompet, penjualan per menu, pengeluaran, modal owner & aset. Hanya Owner.</p></div>
+        <div><label class="block text-[10px] font-bold uppercase text-coffee-600 mb-0.5">Bulan</label><select id="rep-month" class="px-2.5 py-2 text-xs font-semibold rounded-xl border border-coffee-200 bg-coffee-50"></select></div>
+        <button type="button" id="rep-btn" onclick="downloadReportPdf()" class="touch-btn px-4 py-2.5 rounded-xl bg-coffee-800 hover:bg-coffee-700 text-white font-bold text-xs">Unduh Laporan PDF</button>
+      </div>
 
       <!-- Grid Form Keuangan -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1339,9 +1347,9 @@
                 <select id="cf-filter-dompet" onchange="renderCashFlowLedger()" class="w-full px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-coffee-200 bg-coffee-50">
                   <option value="ALL">Semua Dompet</option>
                   <option value="Dompet HPP">Dompet HPP</option>
-                  <option value="Dompet Operasional">Dompet Cadangan</option>
-                  <option value="Dompet Laba Kotor">Dompet Laba Kotor</option>
-                  <option value="Dompet Bersih">Dompet Bersih</option>
+                  <option value="Dompet Operasional">Dompet Operasional</option>
+                  <option value="Dompet Cadangan">Dompet Cadangan</option>
+                  <option value="Dana Aset">Dana Aset</option>
                   <option value="Penjualan (HPP + Laba)">Penjualan (HPP + Laba)</option>
                 </select>
               </div>
@@ -2919,6 +2927,20 @@
           <label class="block font-semibold text-coffee-700 mb-1">Kondisi &amp; Jadwal Perawatan</label>
           <input type="text" id="asset-kondisi" placeholder="Misal: Baik - Bersihkan burr tiap minggu" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50" />
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-coffee-700 mb-1">Dibayar dari</label>
+            <select id="asset-sumber" onchange="document.getElementById('asset-kanal-wrap').classList.toggle('hidden', this.value!=='KAS')" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold">
+              <option value="KAS">Kas usaha (Dana Aset → Operasional)</option>
+              <option value="PRIBADI">Uang pribadi owner (dikembalikan bertahap)</option>
+              <option value="TANPA">Aset lama / tanpa pembayaran</option>
+            </select>
+          </div>
+          <div id="asset-kanal-wrap">
+            <label class="block font-semibold text-coffee-700 mb-1">Kanal pembayaran</label>
+            <select id="asset-kanal" class="w-full px-3 py-2 rounded-xl border border-coffee-200 bg-coffee-50 font-semibold"><option value="Tunai">Tunai</option><option value="QRIS">QRIS / Bank</option></select>
+          </div>
+        </div>
         <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
           <label class="flex items-center gap-2 text-xs font-bold text-amber-950 cursor-pointer">
             <input type="checkbox" id="asset-include-fixed" checked class="rounded border-amber-400 min-h-0" />
@@ -3234,7 +3256,7 @@
             id: 301,
             tanggal: d2,
             jenis: 'GAJI',
-            dompet: 'Dompet Operasional',
+            dompet: 'OPS',
             kanal: 'Tunai',
             kategori: 'Uang Makan',
             karyawan: 'Barista Jajap Rasa',
@@ -5573,6 +5595,23 @@
       });
     }
 
+    // Pagar pengaman: pengeluaran ditolak bila TOTAL semua dompet tidak cukup (tidak ada suntikan modal otomatis).
+    function fundsBlocked(amount) {
+      const E = computeFinanceEngine(), total = Object.values(E.wallets).reduce((a, b) => a + b, 0);
+      const kurang = Math.ceil(Number(amount || 0) - total);
+      if (kurang <= 0) return false;
+      const msg = `Dana tidak cukup, kurang ${formatRp(kurang)}. Catat investasi atau periksa penjualan yang belum tercatat.`;
+      if (currentRole === 'owner') {
+        askYesNo(msg + ' Buka form Investasi Dana sekarang?').then(ok => { if (ok) openInvestPrefill(kurang); });
+      } else showToast(msg + ' Hubungi Owner.', 'error');
+      return true;
+    }
+    function openInvestPrefill(nominal) {
+      switchTab('keuangan'); setCapitalMode('INVEST');
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+      set('inv-nominal', nominal); set('inv-dompet', 'OPS'); set('inv-tanggal', TODAY_STR); set('inv-ket', 'Menutup kekurangan dana');
+    }
+
     function submitInvestasiDana(e) {
       e.preventDefault();
       const tanggal = document.getElementById('inv-tanggal').value;
@@ -5846,6 +5885,8 @@
     function confirmExpenseReview() {
       const kind = reviewKind; if (!kind) return;
       if (kind === 'BOP' && !roleCan('f', 'bop_aset')) return showToast('Fitur ini tidak diizinkan untuk role Anda (diatur Owner).', 'error');
+      { const need = kind === 'HPP' ? hppDraft.reduce((a, l) => a + Number(l.total || 0), 0) : bopDraft.reduce((a, l) => a + Number(l.nominal || 0), 0);
+        if (fundsBlocked(need)) return; }
       let seq = 0; const base = Date.now(); const nid = () => base + seq++;
       let n = 0, total = 0;
       if (kind === 'HPP') {
@@ -5881,7 +5922,7 @@
         }
         bopDraft.forEach(l => {
           const bill = l.fixedBillId ? (appState.fixedCostBills || []).find(b => Number(b.id) === Number(l.fixedBillId)) : null;
-          appState.expenses.unshift({ id: nid(), tanggal, jenis: 'BOP', dompet: 'Dompet Operasional', kanal,
+          appState.expenses.unshift({ id: nid(), tanggal, jenis: 'BOP', dompet: 'OPS', kanal,
             kategori: bill ? `Fixed Cost: ${bill.nama}` : l.kategori, fixedCostBillId: bill ? bill.id : null, nominal: l.nominal,
             keterangan: l.ket });
           if (bill) { bill.terbayar = Number(bill.terbayar || 0) + l.nominal; bill.status = bill.terbayar >= Number(bill.nominal) ? 'PAID' : 'PARTIAL'; }
@@ -5943,13 +5984,14 @@
         showToast(`Nominal melebihi sisa gaji periode ${periodeGaji} (${formatRp(saldoPeriode)}).`, 'error');
         return;
       }
+      if (fundsBlocked(nominal)) return;
 
       appState.expenses.unshift({
         id: Date.now(),
         tanggal,
         periode_gaji: periodeGaji,
         jenis: 'GAJI',
-        dompet: 'Dompet Operasional',
+        dompet: 'OPS',
         kanal,
         kategori: komponen,
         karyawan,
@@ -5978,18 +6020,14 @@
         showToast(`Nominal melebihi sisa gaji periode ${periodeGaji} (${formatRp(saldoPeriode)}).`, 'error');
         return;
       }
-      const kasNow = getKasRealTotal();
-      if (nominal > kasNow) {
-        const okLanjut = await askYesNo(`Kas Real saat ini hanya ${formatRp(kasNow)}, lebih kecil dari pembayaran ${formatRp(nominal)}. Jika dilanjutkan, Kas Real akan MINUS ${formatRp(nominal - kasNow)} (uang riil belum cukup). Tetap catat pembayaran?`, 'Kas Real tidak cukup');
-        if (!okLanjut) return;
-      }
+      if (fundsBlocked(nominal)) return;
 
       appState.expenses.unshift({
         id: Date.now(),
         tanggal,
         periode_gaji: periodeGaji,
         jenis: 'GAJI',
-        dompet: 'Dompet Operasional',
+        dompet: 'OPS',
         kanal,
         kategori: komponen,
         karyawan,
@@ -6105,7 +6143,7 @@
       if (sm) sm.innerHTML = box('Total Investasi', sum('INVEST'), 'text-sky-800') + box('Pengembalian Modal', sum('KEMBALI'), 'text-indigo-800') + box('Total Tarik Profit', sum('TARIK'), 'text-emerald-800') + box('Transfer Kas', sum('KAS'), 'text-violet-800') + box('Transfer Dompet', sum('DOMPET'), 'text-emerald-800');
       const w = appState.walletInitial || {};
       const ini = document.getElementById('mh-initial');
-      if (ini) ini.textContent = `Saldo awal — Kas Tunai ${formatRp(w.kas_tunai || 0)} • QRIS ${formatRp(w.kas_qris || 0)} • Dompet HPP ${formatRp(w.hpp || 0)} • Operasional ${formatRp(w.ops || 0)} • Laba Kotor ${formatRp(w.gross || 0)} • Bersih ${formatRp(w.net || 0)}`;
+      if (ini) { const o = walletInit(); ini.textContent = `Saldo awal — Kas Tunai ${formatRp(w.kas_tunai || 0)} • QRIS ${formatRp(w.kas_qris || 0)} • Dompet HPP ${formatRp(o.HPP)} • Operasional ${formatRp(o.OPS)} • Cadangan ${formatRp(o.CAD)} • Dana Aset ${formatRp(o.ASET)}`; }
       const list = rows.filter(r => f === 'ALL' || r.k === f).sort((a, b) => (b.t || '').localeCompare(a.t || '') || (b.id || 0) - (a.id || 0));
       body.innerHTML = list.length ? list.map(r => `<tr class="hover:bg-coffee-50/70"><td class="py-2.5 px-3 whitespace-nowrap font-bold">${r.t || '-'}</td><td class="py-2.5 px-3 whitespace-nowrap">${r.jenis}</td><td class="py-2.5 px-3 text-coffee-800">${escHtml(r.rinci)}</td><td class="py-2.5 px-3 text-right font-extrabold ${r.sign === '+' ? 'text-emerald-700' : r.sign === '−' ? 'text-red-600' : 'text-coffee-900'}">${r.sign}${formatRp(r.nom)}</td><td class="py-2.5 px-3 text-center whitespace-nowrap">${editBtn(({ INVEST: 'invest', TARIK: 'exp', KEMBALI: 'exp', KAS: 'kas', DOMPET: 'dompet' })[r.k], r.id)}${r.del ? `<button type="button" onclick="${r.del}" class="text-red-600 hover:underline font-bold min-h-0">Hapus</button>` : ''}</td></tr>`).join('')
         : '<tr><td colspan="5" class="py-5 text-center text-coffee-500">Belum ada riwayat.</td></tr>';
@@ -6190,70 +6228,145 @@
       return { m, omzet, hpp, cup, lk: omzet - hpp, fixed, gajiPokok, bonus, payroll, bop, waste, rugiOpname, bonusRate: Number(pay.bonusRate || 0),
         sisaGaji: Number(pay.sisaBelumDibayar || 0), biaya: fixed + payroll + bop + waste + rugiOpname };
     }
+    const WALLET_KEYS = ['HPP', 'OPS', 'CAD', 'ASET'];
+    const WALLET_LABEL = { HPP: 'Dompet HPP', OPS: 'Dompet Operasional', CAD: 'Dompet Cadangan', ASET: 'Dana Aset' };
+    // Nama dompet data lama dibaca tanpa migrasi: "Dompet Operasional" lama = Cadangan; Laba Kotor / Bersih lama = Operasional.
+    function normalizeWallet(n) {
+      if (WALLET_KEYS.includes(n)) return n;
+      if (n === 'Dompet HPP') return 'HPP';
+      if (n === 'Dompet Operasional' || n === 'Dompet Cadangan') return 'CAD';
+      if (n === 'Dana Aset') return 'ASET';
+      return 'OPS';
+    }
+    function walletInit() {
+      const w = appState.walletInitial || {}, n = v => Number(v || 0);
+      if (w.w2) return { HPP: n(w.w2.hpp), OPS: n(w.w2.ops), CAD: n(w.w2.cad), ASET: n(w.w2.aset) };
+      return { HPP: n(w.hpp), OPS: n(w.gross) + n(w.net), CAD: n(w.ops), ASET: 0 };
+    }
+    // Aset & peralatan: beli (dari kas usaha: Dana Aset dulu, sisanya Operasional), penyisihan penyusutan Operasional -> Dana Aset,
+    // atau (uang pribadi owner) Operasional mengembalikan modal owner tiap bulan. Ditunda bila Operasional tidak cukup.
+    function financeAssetMonth(m, bal, L, ctx, mIdx) {
+      let dueAset = ctx.backAset, dueOwner = ctx.backOwner;
+      (appState.assets || []).forEach(a => {
+        const harga = Number(a.harga_beli || 0), bm = (a.tanggal_beli || '').slice(0, 7);
+        if (!(harga > 0) || !/^\d{4}-\d{2}$/.test(bm)) return;
+        const umur = Math.max(1, Number(a.umur_pakai_bln || 12)), sumber = a.sumber_bayar || 'TANPA', off = mIdx(m) - mIdx(bm);
+        if (off === 0 && sumber === 'KAS') {
+          const dariAset = Math.min(harga, Math.max(0, bal.ASET));
+          L('ASET', a.tanggal_beli, `Beli aset: ${a.nama_aset}`, a.kode_aset, 0, dariAset);
+          L('OPS', a.tanggal_beli, `Beli aset: ${a.nama_aset}`, a.kode_aset, 0, harga - dariAset);
+          ctx.cash.push({ tanggal: a.tanggal_beli, kanal: a.kanal_bayar === 'QRIS' ? 'QRIS' : 'Tunai', nominal: harga, ket: `Beli aset: ${a.nama_aset}`, ref: a.kode_aset });
+        }
+        if (off === 0 && sumber === 'PRIBADI') ctx.invest += harga;
+        if (off >= 0 && off < umur && mIdx(m) <= mIdx(CURRENT_MONTH)) {
+          if (sumber === 'PRIBADI') dueOwner += harga / umur;
+          else if (a.masuk_biaya_tetap !== false) dueAset += harga / umur;
+        }
+      });
+      const pA = Math.min(dueAset, Math.max(0, bal.OPS));
+      L('OPS', m, 'Penyisihan penyusutan ke Dana Aset', 'SUSUT-' + m, 0, pA); L('ASET', m, 'Penyisihan penyusutan dari Operasional', 'SUSUT-' + m, pA, 0);
+      ctx.backAset = dueAset - pA;
+      const pO = Math.min(dueOwner, Math.max(0, bal.OPS));
+      if (pO > 0) { L('OPS', m, 'Pengembalian modal owner (aset dibeli uang pribadi)', 'ASETOWNER-' + m, 0, pO);
+        ctx.cash.push({ tanggal: m + '-28', kanal: 'Tunai', nominal: pO, ket: 'Pengembalian modal owner (aset uang pribadi)', ref: 'ASETOWNER-' + m }); ctx.kembali += pO; }
+      ctx.backOwner = dueOwner - pO;
+    }
+    function financeZeroMonth(m) {
+      return { m, omzet: 0, hpp: 0, cup: 0, lk: 0, fixed: 0, gajiPokok: 0, bonus: 0, payroll: 0, bop: 0, waste: 0, rugiOpname: 0, bonusRate: 0, sisaGaji: 0, biaya: 0 };
+    }
+    // Aliran uang: Penjualan -> HPP ke Dompet HPP; Laba Kotor -> % ke Cadangan, sisanya Operasional.
+    // Pengeluaran non-HPP dibayar dari Operasional (kurang -> Cadangan menutup). HPP & Operasional boleh minus; Cadangan & Dana Aset tidak.
     function computeFinanceEngine() {
-      const st = appState.settings || {}, w = appState.walletInitial || {};
+      const st = appState.settings || {};
       const pct = Math.max(0, Math.min(100, Number(st.cadangan_laba_kotor_pct ?? 15)));
       const capMonths = Math.max(0, Number(st.cadangan_batas_bulan ?? 1));
-      let reserve = 0, earmarked = 0, deficit = 0, profitTotal = 0, allocTotal = 0, coverTotal = 0;
-      const expsAll = appState.expenses || [];
-      let lkRun = Number(w.gross || 0) - expsAll.filter(e => e.jenis === 'PENGEMBALIAN_MODAL' && e.dompet === 'Dompet Laba Kotor').reduce((a, e) => a + Number(e.nominal || 0), 0);
-      let loopFromLK = 0, loopFromRes = 0, loopOver = 0, lossTotal = 0;
-      const rows = financeMonths().map(m => {
-        const x = financeMonthInputs(m);
+      const opening = walletInit();
+      const bal = { ...opening };
+      const ledger = { HPP: [], OPS: [], CAD: [], ASET: [] };
+      const L = (k, tanggal, sumber, ref, masuk, keluar) => {
+        masuk = Number(masuk || 0); keluar = Number(keluar || 0);
+        if (!masuk && !keluar) return;
+        bal[k] += masuk - keluar; ledger[k].push({ tanggal: tanggal || '-', sumber, ref: ref || '-', masuk, keluar });
+      };
+      const inM = (r, m) => (r.tanggal || '').slice(0, 7) === m;
+      const sales = appState.sales || [], inv = appState.investments || [], exps = appState.expenses || [], wts = appState.walletTransfers || [];
+      const fm = financeMonths(), fmSet = new Set(fm);
+      const evMonths = [...inv, ...exps, ...wts, ...sales].map(r => (r.tanggal || '').slice(0, 7)).filter(v => /^\d{4}-\d{2}$/.test(v));
+      const mIdx = m => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+      const mFromIdx = i => `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`;
+      const assetMonths = [];
+      (appState.assets || []).forEach(a => { const bm = (a.tanggal_beli || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(bm) || !(Number(a.harga_beli) > 0)) return;
+        const end = Math.min(mIdx(CURRENT_MONTH), mIdx(bm) + Math.max(1, Number(a.umur_pakai_bln || 12))); for (let i = mIdx(bm); i <= end; i++) assetMonths.push(mFromIdx(i)); });
+      const months = [...new Set([...fm, ...evMonths, ...assetMonths])].sort();
+      const actx = { backAset: 0, backOwner: 0, cash: [], invest: 0, kembali: 0 };
+      let earmarked = 0, deficit = 0, profitTotal = 0, allocTotal = 0, coverTotal = 0, lossTotal = 0, labaBersihTotal = 0;
+      const rows = [];
+      months.forEach(m => {
+        const x = fmSet.has(m) ? financeMonthInputs(m) : financeZeroMonth(m);
         const cap = capMonths > 0 && (x.fixed + x.payroll) > 0 ? capMonths * (x.fixed + x.payroll) : Infinity;
+        // 1) penjualan: HPP -> Dompet HPP
+        sales.filter(sl => inM(sl, m)).forEach(sl => {
+          const h = (sl.details || []).reduce((a, d) => a + Number(d.qty_terjual || 0) * Number(d.hpp_satuan || 0), 0);
+          L('HPP', sl.tanggal, 'HPP dari penjualan', sl.id_transaksi || sl.no_struk || sl.id, h, 0);
+        });
+        // 2) laba kotor: % ke Cadangan, sisanya Operasional
         let alloc = x.lk > 0 ? x.lk * pct / 100 : 0;
-        alloc = Math.max(0, Math.min(alloc, cap - reserve));
-        reserve += alloc;
-        const avail = x.lk - alloc;
-        const deficitPrev = deficit;
-        const net = avail - x.biaya - deficitPrev;
+        alloc = Math.max(0, Math.min(alloc, cap - bal.CAD));
+        L('CAD', m, `Alokasi cadangan ${pct}% dari laba kotor`, 'ALOKASI-' + m, alloc, 0);
+        const toOps = x.lk - alloc;
+        if (toOps >= 0) L('OPS', m, 'Laba kotor penjualan (setelah cadangan)', 'LK-' + m, toOps, 0); else L('OPS', m, 'Laba kotor negatif (HPP melebihi harga jual)', 'LK-' + m, 0, -toOps);
+        // 3) papan pemenuhan biaya (hitungan akrual per bulan)
+        const avail = x.lk - alloc, deficitPrev = deficit, net = avail - x.biaya - deficitPrev;
         let cover = 0, profit = 0;
         if (net >= 0) { profit = net; deficit = 0; }
-        else { cover = Math.min(Math.max(0, reserve - earmarked), -net); earmarked += cover; deficit = -net - cover; }
+        else { cover = Math.min(Math.max(0, bal.CAD - earmarked), -net); earmarked += cover; deficit = -net - cover; }
         profitTotal += profit; allocTotal += alloc; coverTotal += cover;
-        // arus uang bulan ini: laba kotor masuk, lalu gaji/BOP yang dibayar bulan ini keluar (Laba Kotor dulu, lalu Cadangan)
-        lossTotal += x.waste + x.rugiOpname;   // barang terbuang/hilang: nilainya dipindah dari Laba Kotor ke Dompet HPP untuk belanja ulang
-        lkRun += x.lk - alloc - (x.waste + x.rugiOpname);
-        const paidM = expsAll.filter(e => (e.jenis === 'GAJI' || e.jenis === 'BOP') && (e.tanggal || '').startsWith(m)).reduce((a, e) => a + Number(e.nominal || 0), 0);
-        const dLK = Math.min(paidM, Math.max(0, lkRun)); lkRun -= dLK;
-        const dRes = Math.min(paidM - dLK, reserve); reserve -= dRes; earmarked = Math.min(earmarked, reserve);
-        loopFromLK += dLK; loopFromRes += dRes; loopOver += paidM - dLK - dRes;
-        return { ...x, alloc, avail, deficitPrev, net, cover, profit, deficitEnd: deficit, reserveEnd: reserve, cap };
+        labaBersihTotal += x.lk - x.biaya;
+        // 4) barang terbuang/hilang: nilainya pindah dari Operasional ke Dompet HPP (belanja ulang)
+        const loss = x.waste + x.rugiOpname; lossTotal += loss;
+        L('OPS', m, 'Kerugian stok (waste/RnD/opname) dipindah ke Dompet HPP', 'KERUGIAN-' + m, 0, loss);
+        L('HPP', m, 'Kerugian stok (waste/RnD/opname) — diganti dari Operasional untuk belanja ulang', 'KERUGIAN-' + m, loss, 0);
+        // 5) kejadian uang bulan ini
+        inv.filter(i => inM(i, m)).forEach(i => L(normalizeWallet(i.dompet), i.tanggal, 'Investasi dana masuk', i.no_investasi || i.id, i.nominal, 0));
+        exps.filter(e => inM(e, m)).forEach(e => {
+          const ref = e.no_pengeluaran || e.id, n = Number(e.nominal || 0);
+          if (e.jenis === 'HPP') L('HPP', e.tanggal, 'Belanja HPP', ref, 0, n);
+          else if (e.jenis === 'PENGEMBALIAN_MODAL') L(normalizeWallet(e.dompet), e.tanggal, 'Pengembalian modal owner', ref, 0, n);
+          else if (e.jenis === 'TARIK_BERSIH') L('OPS', e.tanggal, 'Penarikan laba owner', ref, 0, n);
+          else if (e.jenis === 'GAJI') L('OPS', e.tanggal, 'Gaji', ref, 0, n);
+          else L('OPS', e.tanggal, e.fixedCostBillId ? 'Tagihan biaya tetap' : 'BOP', ref, 0, n);
+        });
+        wts.filter(t => inM(t, m)).forEach(t => {
+          const a = normalizeWallet(t.dari), b = normalizeWallet(t.ke), n = Number(t.nominal || 0);
+          if (a === b) return;
+          L(a, t.tanggal, `Transfer keluar ke ${WALLET_LABEL[b]}`, t.id, 0, n);
+          L(b, t.tanggal, `Transfer masuk dari ${WALLET_LABEL[a]}`, t.id, n, 0);
+        });
+        financeAssetMonth(m, bal, L, actx, mIdx);
+        // 6) Operasional kurang -> Cadangan menutup otomatis
+        let autoCover = 0;
+        if (bal.OPS < 0 && bal.CAD > 0) {
+          autoCover = Math.min(-bal.OPS, bal.CAD);
+          L('CAD', m, 'Menutup kekurangan Dompet Operasional', 'COVER-' + m, 0, autoCover);
+          L('OPS', m, 'Ditutup dari Dompet Cadangan', 'COVER-' + m, autoCover, 0);
+        }
+        earmarked = Math.min(earmarked, Math.max(0, bal.CAD));
+        if (fmSet.has(m)) rows.push({ ...x, alloc, avail, deficitPrev, net, cover, profit, deficitEnd: deficit, reserveEnd: bal.CAD, cap, autoCover, labaBersih: x.lk - x.biaya, opsEnd: bal.OPS, hppEnd: bal.HPP });
       });
-      const inv = (appState.investments || []), exps = (appState.expenses || []), wt = appState.walletTransfers || [];
       const sum = (arr, fn) => arr.filter(fn).reduce((a, x) => a + Number(x.nominal || 0), 0);
-      const sales = appState.sales || [];
-      const gp = sales.reduce((a, sl) => a + (sl.details || []).reduce((b, d) => b + Number(d.qty_terjual || 0) * (Number(d.harga_satuan || 0) - Number(d.hpp_satuan || 0)), 0), 0);
-      const hppAll = sales.reduce((a, sl) => a + (sl.details || []).reduce((b, d) => b + Number(d.qty_terjual || 0) * Number(d.hpp_satuan || 0), 0), 0);
-      const kembali = d => sum(exps, e => e.jenis === 'PENGEMBALIAN_MODAL' && e.dompet === d);
-      const modalTambahan = Number(w.net || 0) + sum(inv, i => i.dompet === 'Dompet Bersih');
-      // Dompet berkurang saat uang benar-benar keluar: gaji/BOP yang sudah dibayar diambil dari Laba Kotor dulu, baru dari Cadangan.
-      const paidCosts = sum(exps, e => e.jenis === 'GAJI' || e.jenis === 'BOP');
-      const initRes = Number(w.ops || 0) + sum(inv, i => i.dompet === 'Dompet Operasional');
-      const fromInit = Math.min(loopOver, initRes);           // sisa pembayaran diambil dari saldo awal/investasi cadangan
-      const overdraw = loopOver - fromInit;                    // masih kurang: berarti memakai uang pos lain
-      const fromLK = loopFromLK, fromRes = loopFromRes + fromInit;
-      const reserveFinal = reserve, earmarkedLeft = Math.max(0, Math.min(earmarked, reserve));
-      const lkPool = Number(w.gross || 0) + gp - allocTotal - kembali('Dompet Laba Kotor') - lossTotal;
-      const resPool = initRes + reserve + loopFromRes;        // total masuk ke cadangan (sebelum dipakai)
-      const base = {
-        'Dompet HPP': Number(w.hpp || 0) + hppAll + lossTotal + sum(inv, i => i.dompet === 'Dompet HPP') - sum(exps, e => e.jenis === 'HPP') - kembali('Dompet HPP'),
-        'Dompet Operasional': initRes - fromInit + reserve,
-        'Dompet Laba Kotor': lkPool - fromLK - overdraw,
-        'Dompet Bersih': modalTambahan + profitTotal - sum(exps, e => e.jenis === 'TARIK_BERSIH') - kembali('Dompet Bersih')
-      };
-      const preTransfer = { ...base };
-      Object.keys(base).forEach(k => { base[k] += sum(wt, t => t.ke === k) - sum(wt, t => t.dari === k); });
       const cur = rows.find(r => r.m === CURRENT_MONTH) || null;
-      return { rows, cur, pct, capMonths, lossTotal, reserve: reserveFinal, earmarkedLeft, paidCosts, fromLK, fromRes, overdraw, deficit, profitTotal, allocTotal, coverTotal, modalTambahan, wallets: base, preTransfer,
-        totalInvest: sum(inv, () => true), totalKembali: sum(exps, e => e.jenis === 'PENGEMBALIAN_MODAL') };
+      return { rows, cur, pct, capMonths, lossTotal, reserve: bal.CAD, earmarkedLeft: Math.max(0, Math.min(earmarked, bal.CAD)),
+        paidCosts: sum(exps, e => e.jenis === 'GAJI' || e.jenis === 'BOP'), deficit, profitTotal, allocTotal, coverTotal, labaBersihTotal,
+        wallets: { ...bal }, opening, ledger, assetCash: { list: actx.cash, total: actx.cash.reduce((a, c) => a + c.nominal, 0) },
+        totalInvest: sum(inv, () => true) + actx.invest, totalKembali: sum(exps, e => e.jenis === 'PENGEMBALIAN_MODAL') + actx.kembali };
     }
     function getKasRealTotal() {
       const w = appState.walletInitial || {};
       const omz = (appState.sales || []).reduce((a, sl) => a + (sl.details || []).reduce((b, d) => b + Number(d.qty_terjual || 0) * Number(d.harga_satuan || 0), 0), 0);
       return Number(w.kas_tunai || 0) + Number(w.kas_qris || 0) + omz
         + (appState.investments || []).reduce((a, i) => a + Number(i.nominal || 0), 0)
-        - (appState.expenses || []).reduce((a, e) => a + Number(e.nominal || 0), 0);
+        - (appState.expenses || []).reduce((a, e) => a + Number(e.nominal || 0), 0)
+        - computeFinanceEngine().assetCash.total;
     }
     function getWalletBalanceMap() { return computeFinanceEngine().wallets; }
 
@@ -6263,24 +6376,21 @@
       const nominal=Number(document.getElementById('wallet-transfer-nominal').value), keterangan=document.getElementById('wallet-transfer-ket').value.trim();
       if(!tanggal||!keterangan||!Number.isFinite(nominal)||nominal<=0) return showToast('Tanggal, nominal, dan alasan transfer wajib diisi.','error');
       if(dari===ke) return showToast('Dompet asal dan tujuan harus berbeda.','error');
-      const balances=getWalletBalanceMap(), reserveState=getOperatingReserveSummary(), available=dari==='Dompet Operasional'?Math.max(0,Number(balances[dari]||0)-Number(reserveState.reserveBalance||0)):Number(balances[dari]||0);
-      if(nominal>available) return showToast(dari==='Dompet Operasional'?`Dana di luar cadangan yang tersedia ${formatRp(available)}. Saldo Dompet Cadangan dilindungi untuk menutup kekurangan gaji/biaya dan tidak dapat dipindahkan lewat transfer biasa.`:`Saldo ${dari} hanya ${formatRp(available)}. Transfer dibatalkan.`, 'error');
+      if(dari==='CAD') return showToast('Dompet Cadangan dilindungi: tidak bisa dipindahkan lewat transfer. Cadangan terisi otomatis dari persentase laba kotor.','error');
+      const E=computeFinanceEngine(), K=computeKasCukup(E), bal=Number(E.wallets[dari]||0);
+      const available = dari==='OPS' ? Math.max(0,Math.min(bal,K.saldoBebas)) : Math.max(0,bal);
+      if(nominal>available) return showToast(dari==='OPS'?`Dana Operasional yang boleh dipindahkan hanya ${formatRp(available)} (setelah gaji & tagihan yang belum dibayar). Transfer dibatalkan.`:`Saldo ${WALLET_LABEL[dari]} hanya ${formatRp(available)}. Transfer dibatalkan.`, 'error');
       if(!Array.isArray(appState.walletTransfers)) appState.walletTransfers=[];
       appState.walletTransfers.unshift({id:Date.now(),tanggal,dari,ke,nominal,keterangan});
       document.getElementById('wallet-transfer-nominal').value=''; document.getElementById('wallet-transfer-ket').value='';
-      saveLocalState(); refreshAllViews(); showToast(`Transfer ${dari} → ${ke} sebesar ${formatRp(nominal)} berhasil dicatat.`);
+      saveLocalState(); refreshAllViews(); showToast(`Transfer ${WALLET_LABEL[dari]} → ${WALLET_LABEL[ke]} sebesar ${formatRp(nominal)} berhasil dicatat.`);
     }
 
     function saveWalletInitialBalances(e) {
       e.preventDefault();
-      const hpp = Number(document.getElementById('init-wallet-hpp').value) || 0;
-      const ops = Number(document.getElementById('init-wallet-ops').value) || 0;
-      const gross = Number(document.getElementById('init-wallet-gross').value) || 0;
-      const net = Number(document.getElementById('init-wallet-net').value) || 0;
-      const kasTunai = Number(document.getElementById('init-kas-tunai').value) || 0;
-      const kasQris = Number(document.getElementById('init-kas-qris').value) || 0;
-
-      appState.walletInitial = { hpp, ops, gross, net, kas_tunai: kasTunai, kas_qris: kasQris };
+      const v = id => Number(document.getElementById(id).value) || 0;
+      const w2 = { hpp: v('init-wallet-hpp'), ops: v('init-wallet-ops'), cad: v('init-wallet-cad'), aset: v('init-wallet-aset') };
+      appState.walletInitial = { ...(appState.walletInitial || {}), w2, kas_tunai: v('init-kas-tunai'), kas_qris: v('init-kas-qris') };
       saveLocalState();
       refreshAllViews();
       showToast('Saldo awal 4 dompet & Kas Real diperbarui!');
@@ -6293,13 +6403,13 @@
     function submitPengembalianModal(e) {
       e.preventDefault();
       const tanggal = document.getElementById('pm-tanggal').value, kanal = document.getElementById('pm-kanal').value;
-      const dompet = document.getElementById('pm-dompet').value, nominal = Number(document.getElementById('pm-nominal').value);
+      const dompet = 'OPS', nominal = Number(document.getElementById('pm-nominal').value);
       const ket = document.getElementById('pm-ket').value.trim();
       if (!tanggal || !(nominal > 0)) return showToast('Tanggal dan nominal wajib diisi.', 'error');
       const sisa = pengembalianModalSisa();
       if (nominal > sisa) return showToast(`Pengembalian melebihi sisa modal yang belum dikembalikan (${formatRp(sisa)}).`, 'error');
-      const saldo = Number(getWalletBalanceMap()[dompet] || 0);
-      if (nominal > saldo) return showToast(`Saldo ${dompet} hanya ${formatRp(saldo)}.`, 'error');
+      const K = computeKasCukup();
+      if (nominal > K.saldoBebas) return showToast(`Saldo bebas Dompet Operasional hanya ${formatRp(Math.max(0, K.saldoBebas))} (setelah gaji & tagihan belum dibayar).`, 'error');
       appState.expenses.unshift({ id: Date.now(), tanggal, jenis: 'PENGEMBALIAN_MODAL', dompet, kanal, kategori: 'Pengembalian Modal Owner', nominal,
         keterangan: ket || 'Pengembalian modal owner' });
       document.getElementById('pm-nominal').value = ''; document.getElementById('pm-ket').value = '';
@@ -6313,12 +6423,13 @@
       const nominal = Number(document.getElementById('wd-nominal').value);
       const ket = document.getElementById('wd-ket').value.trim();
       if (nominal <= 0) return;
+      { const K = computeKasCukup(); if (nominal > K.saldoBebas) return showToast(`Saldo bebas Dompet Operasional hanya ${formatRp(Math.max(0, K.saldoBebas))} (setelah gaji & tagihan belum dibayar). Penarikan ditolak.`, 'error'); }
 
       appState.expenses.unshift({
         id: Date.now(),
         tanggal,
         jenis: 'TARIK_BERSIH',
-        dompet: 'Dompet Bersih',
+        dompet: 'OPS',
         kanal,
         kategori: 'Tarik Dana Bersih (Owner)',
         nominal,
@@ -6555,7 +6666,7 @@
     function getOperatingReserveSummary() {
       const E = computeFinanceEngine(), cur = E.cur;
       return { pct: E.pct, reserveBalance: E.reserve, allocationEarned: E.allocTotal, target: cur ? cur.cap : 0, coverTotal: E.coverTotal,
-        opsBalance: E.wallets['Dompet Operasional'], netSupport: 0, deficit: E.deficit };
+        opsBalance: E.wallets.OPS, netSupport: 0, deficit: E.deficit };
     }
 
     function walletEscapeHtml(value) { return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\"', '&quot;'); }
@@ -6582,37 +6693,16 @@
       const invFor = (dompet, kanal) => investments.filter(i => (!dompet || i.dompet === dompet) && (!kanal || (i.kanal === 'QRIS' ? 'QRIS' : 'Tunai') === kanal));
       const expFor = fn => expenses.filter(fn);
       let title='', opening=0, balance=0, formula='Saldo awal + total masuk - total keluar = saldo sekarang';
-      if (walletKey === 'hpp') {
-        title='Dompet HPP'; opening=Number(w.hpp||0); balance=opening;
-        sales.forEach(sl=>{const v=saleHpp(sl);add(sl.tanggal,'HPP dari penjualan',sl.no_struk||sl.id,v,0);balance+=v;});
-        invFor('Dompet HPP').forEach(i=>{add(i.tanggal,'Investasi dana masuk',i.no_investasi||i.id,i.nominal,0);balance+=Number(i.nominal||0);});
-        expFor(ex=>ex.jenis==='HPP').forEach(ex=>{add(ex.tanggal,'Belanja HPP',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
-        { const E = computeFinanceEngine(); E.rows.forEach(r=>{ const l=r.waste+r.rugiOpname; if (l) { add(r.m,'Kerugian stok (waste/RnD/opname) — diganti dari Laba Kotor untuk belanja ulang','KERUGIAN-'+r.m,l,0); balance+=l; } }); }
-        expFor(ex=>ex.jenis==='PENGEMBALIAN_MODAL'&&ex.dompet==='Dompet HPP').forEach(ex=>{add(ex.tanggal,'Pengembalian modal owner',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
-      } else if (walletKey === 'ops') {
-        title='Dompet Cadangan'; opening=Number(w.ops||0); balance=opening;
-        invFor('Dompet Operasional').forEach(i=>{add(i.tanggal,'Investasi dana masuk',i.no_investasi||i.id,i.nominal,0);balance+=Number(i.nominal||0);});
-        const E = computeFinanceEngine();
-        E.rows.forEach(r=>{ if (r.alloc) { add(r.m,`Alokasi cadangan ${E.pct}% dari laba kotor`,'ALOKASI-'+r.m,r.alloc,0); balance+=r.alloc; } });
-        if (E.fromRes) { add(TODAY_STR,'Dipakai membayar gaji/biaya (kekurangan dari Laba Kotor)','BAYAR-DARI-CADANGAN',0,E.fromRes); balance-=E.fromRes; }
-        formula=`Saldo awal + investasi + alokasi cadangan - dana yang benar-benar dipakai membayar gaji/biaya. Disiapkan menutup kekurangan biaya bulan ini: ${formatRp(E.earmarkedLeft)}. Batas cadangan ${E.capMonths>0?E.capMonths+' bulan biaya tetap':'tidak dibatasi'}.`;
-      } else if (walletKey === 'gross') {
-        title='Dompet Laba Kotor'; opening=Number(w.gross||0); balance=opening;
-        sales.forEach(sl=>{const v=saleTotal(sl)-saleHpp(sl);add(sl.tanggal,'Laba kotor penjualan',sl.no_struk||sl.id,Math.max(0,v),Math.max(0,-v));balance+=v;});
-        const E = computeFinanceEngine();
-        E.rows.forEach(r=>{ if (r.alloc) { add(r.m,'Alokasi ke Dompet Cadangan','ALOKASI-'+r.m,0,r.alloc); balance-=r.alloc; } });
-        E.rows.forEach(r=>{ const l=r.waste+r.rugiOpname; if (l) { add(r.m,'Kerugian stok (waste/RnD/opname) dipindah ke Dompet HPP','KERUGIAN-'+r.m,0,l); balance-=l; } });
-        const payLK = E.fromLK + E.overdraw; if (payLK) { add(TODAY_STR,'Pembayaran gaji, biaya tetap & BOP yang sudah dibayar (diambil dari laba kotor dulu)','BAYAR-BIAYA',0,payLK); balance-=payLK; }
-        expFor(ex=>ex.jenis==='PENGEMBALIAN_MODAL'&&ex.dompet==='Dompet Laba Kotor').forEach(ex=>{add(ex.tanggal,'Pengembalian modal owner',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
-        formula='Saldo awal + laba kotor penjualan - alokasi cadangan - gaji/biaya yang sudah dibayar = saldo. Kewajiban yang belum dibayar belum mengurangi saldo ini (lihat papan Pemenuhan Biaya).';
-      } else if (walletKey === 'net') {
-        title='Dompet Bersih (Owner)'; opening=Number(w.net||0); balance=opening;
-        invFor('Dompet Bersih').forEach(i=>{add(i.tanggal,'Modal tambahan (investasi owner)',i.no_investasi||i.id,i.nominal,0);balance+=Number(i.nominal||0);});
-        const E = computeFinanceEngine();
-        E.rows.forEach(r=>{ if (r.profit) { add(r.m,'Profit usaha bulan ini (setelah semua biaya & defisit lama)','PROFIT-'+r.m,r.profit,0); balance+=r.profit; } });
-        expFor(ex=>ex.jenis==='TARIK_BERSIH').forEach(ex=>{add(ex.tanggal,'Penarikan profit owner',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
-        expFor(ex=>ex.jenis==='PENGEMBALIAN_MODAL'&&ex.dompet==='Dompet Bersih').forEach(ex=>{add(ex.tanggal,'Pengembalian modal owner',ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
-        formula=`Saldo awal + modal tambahan + profit usaha - tarik profit - pengembalian modal. Dompet ini tidak minus karena biaya; bila usaha belum menutup biaya, selisihnya tampil sebagai Defisit berjalan (${formatRp(E.deficit)}).`;
+      if (['hpp','ops','cad','aset'].includes(walletKey)) {
+        const E = computeFinanceEngine(), K = walletKey.toUpperCase();
+        title = WALLET_LABEL[K]; opening = E.opening[K]; balance = opening;
+        E.ledger[K].forEach(r => { add(r.tanggal, r.sumber, r.ref, r.masuk, r.keluar); balance += r.masuk - r.keluar; });
+        formula = {
+          HPP: 'Saldo awal + HPP setiap penjualan + investasi + pengganti kerugian stok − belanja HPP. Boleh minus bila belanja bahan mendahului penjualan; terisi lagi oleh HPP penjualan berikutnya.',
+          OPS: `Saldo awal + laba kotor setelah cadangan + investasi − gaji, tagihan, BOP, tarik laba & pengembalian modal − kerugian stok. Bila minus, Dompet Cadangan menutup otomatis. Saldo bebas = ${formatRp(computeKasCukup(E).saldoBebas)} (setelah gaji & tagihan yang belum dibayar).`,
+          CAD: `Saldo awal + alokasi ${E.pct}% laba kotor + investasi − penutupan kekurangan Operasional. Batas ${E.capMonths>0?E.capMonths+' bulan biaya tetap + gaji':'tidak dibatasi'}. Tidak pernah minus dan tidak bisa ditransfer bebas.`,
+          ASET: 'Saldo awal + penyisihan penyusutan bulanan dari Operasional + investasi − pembelian peralatan. Tidak pernah minus.'
+        }[K];
       } else if (walletKey === 'kas_tunai' || walletKey === 'kas_qris' || walletKey === 'kas_real') {
         const channels = walletKey==='kas_real' ? ['Tunai','QRIS'] : [walletKey==='kas_tunai'?'Tunai':'QRIS'];
         title=walletKey==='kas_real'?'Kas Real (Tunai + QRIS)':walletKey==='kas_tunai'?'Kas Tunai Laci':'Saldo QRIS / Bank';
@@ -6621,6 +6711,7 @@
           sales.filter(sl=>(sl.metode_bayar==='QRIS'?'QRIS':'Tunai')===c).forEach(sl=>{const v=saleTotal(sl);add(sl.tanggal,`Penjualan (${c})`,sl.no_struk||sl.id,v,0);balance+=v;});
           investments.filter(i=>(i.kanal==='QRIS'?'QRIS':'Tunai')===c).forEach(i=>{add(i.tanggal,`Investasi masuk (${c})`,i.no_investasi||i.id,i.nominal,0);balance+=Number(i.nominal||0);});
           expenses.filter(ex=>(ex.kanal==='QRIS'?'QRIS':'Tunai')===c).forEach(ex=>{add(ex.tanggal,`Pengeluaran (${c})`,ex.no_pengeluaran||ex.id,0,ex.nominal);balance-=Number(ex.nominal||0);});
+          computeFinanceEngine().assetCash.list.filter(x=>x.kanal===c).forEach(x=>{add(x.tanggal,`${x.ket} (${c})`,x.ref,0,x.nominal);balance-=x.nominal;});
           transfers.filter(t=>t.ke===c).forEach(t=>{add(t.tanggal,`Transfer masuk dari ${t.dari}`,t.no_transfer||t.id,t.nominal,0);balance+=Number(t.nominal||0);});
           transfers.filter(t=>t.dari===c).forEach(t=>{add(t.tanggal,`Transfer keluar ke ${t.ke}`,t.no_transfer||t.id,0,t.nominal);balance-=Number(t.nominal||0);});
         });
@@ -6631,13 +6722,13 @@
             sales.filter(sl=>(sl.metode_bayar==='QRIS'?'QRIS':'Tunai')===c).forEach(sl=>add(sl.tanggal,`Penjualan (${c})`,sl.no_struk||sl.id,saleTotal(sl),0));
             investments.filter(i=>(i.kanal==='QRIS'?'QRIS':'Tunai')===c).forEach(i=>add(i.tanggal,`Investasi masuk (${c})`,i.no_investasi||i.id,i.nominal,0));
             expenses.filter(ex=>(ex.kanal==='QRIS'?'QRIS':'Tunai')===c).forEach(ex=>add(ex.tanggal,`Pengeluaran (${c})`,ex.no_pengeluaran||ex.id,0,ex.nominal));
+            computeFinanceEngine().assetCash.list.filter(x=>x.kanal===c).forEach(x=>add(x.tanggal,`${x.ket} (${c})`,x.ref,0,x.nominal));
           });
           balance=channels.reduce((sum,c)=>sum+Number(c==='Tunai'?w.kas_tunai||0:w.kas_qris||0),0)
-            +sales.reduce((sum,sl)=>sum+saleTotal(sl),0)+investments.reduce((sum,i)=>sum+Number(i.nominal||0),0)-expenses.reduce((sum,e)=>sum+Number(e.nominal||0),0);
+            +sales.reduce((sum,sl)=>sum+saleTotal(sl),0)+investments.reduce((sum,i)=>sum+Number(i.nominal||0),0)-expenses.reduce((sum,e)=>sum+Number(e.nominal||0),0)-computeFinanceEngine().assetCash.total;
           formula='Saldo awal tunai + saldo awal QRIS + penjualan + investasi - pengeluaran = Kas Real. Transfer internal tidak mengubah total.';
         }
       } else return;
-      if(['hpp','ops','gross','net'].includes(walletKey)){const walletName={hpp:'Dompet HPP',ops:'Dompet Operasional',gross:'Dompet Laba Kotor',net:'Dompet Bersih'}[walletKey];(appState.walletTransfers||[]).forEach(t=>{if(t.ke===walletName){add(t.tanggal,`Transfer masuk dari ${t.dari}`,t.id,t.nominal,0);balance+=Number(t.nominal||0);}if(t.dari===walletName){add(t.tanggal,`Transfer keluar ke ${t.ke}`,t.id,0,t.nominal);balance-=Number(t.nominal||0);}});}
       rows.sort((a,b)=>(a.tanggal||'').localeCompare(b.tanggal||''));
       const totalIn=rows.reduce((sum,r)=>sum+r.masuk,0), totalOut=rows.reduce((sum,r)=>sum+r.keluar,0);
       document.getElementById('wallet-detail-title').textContent=title;
@@ -6657,12 +6748,129 @@
     // Kecukupan kas: uang riil dibanding kewajiban. Saldo Dompet HPP yang positif dikunci untuk belanja bahan.
     function computeKasCukup(E) {
       E = E || computeFinanceEngine();
-      const kasReal = getKasRealTotal();
-      const kunciHpp = Math.max(0, Number(E.wallets['Dompet HPP'] || 0));
+      const kasReal = getKasRealTotal(), W = E.wallets;
       const gaji = E.rows.reduce((a, r) => a + Number(r.sisaGaji || 0), 0);
       const tagihan = (appState.fixedCostBills || []).reduce((a, b) => a + Math.max(0, Number(b.nominal || 0) - Number(b.terbayar || 0)), 0);
-      const kasBebas = kasReal - kunciHpp - gaji - tagihan;
-      return { kasReal, kunciHpp, gaji, tagihan, kewajiban: gaji + tagihan, kasBebas };
+      const hppMinus = Math.min(0, W.HPP);
+      const saldoBebas = W.OPS + hppMinus - gaji - tagihan;
+      const totalDompet = W.HPP + W.OPS + W.CAD + W.ASET;
+      return { kasReal, gaji, tagihan, kewajiban: gaji + tagihan, hppMinus, opsBalance: W.OPS, saldoBebas, kasBebas: saldoBebas, totalDompet, selisih: kasReal - totalDompet };
+    }
+    // ===== LAPORAN PDF (hanya Owner) =====
+    function fillReportMonths() {
+      const sel = document.getElementById('rep-month'); if (!sel) return;
+      const list = [...new Set([...financeMonths(), CURRENT_MONTH])].sort().reverse(), keep = sel.value;
+      sel.innerHTML = list.map(m => `<option value="${m}">${m}</option>`).join('');
+      sel.value = list.includes(keep) ? keep : (list.includes(activeMonth) ? activeMonth : list[0]);
+    }
+    function loadScriptOnce(src, test) {
+      return new Promise((res, rej) => { if (test()) return res();
+        const el = document.createElement('script'); el.src = src; el.onload = () => (test() ? res() : rej(new Error('Pustaka PDF tidak termuat'))); el.onerror = () => rej(new Error('Gagal memuat pustaka PDF (perlu internet)')); document.head.appendChild(el); });
+    }
+    async function ensurePdfLib() {
+      await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf && window.jspdf.jsPDF);
+      await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js', () => { try { return typeof new window.jspdf.jsPDF().autoTable === 'function'; } catch (e) { return false; } });
+    }
+    function buildReportData(m) {
+      const E = computeFinanceEngine(), K = computeKasCukup(E);
+      const r = E.rows.find(x => x.m === m) || { ...financeZeroMonth(m), alloc: 0, labaBersih: 0 };
+      const inM = t => (t || '').slice(0, 7) === m;
+      const menu = {};
+      (appState.sales || []).filter(sl => inM(sl.tanggal)).forEach(sl => (sl.details || []).forEach(d => {
+        const k = d.nama_menu || d.kode_menu, q = Number(d.qty_terjual || 0), o = menu[k] || (menu[k] = { nama: k, qty: 0, omzet: 0, hpp: 0 });
+        o.qty += q; o.omzet += q * Number(d.harga_satuan || 0); o.hpp += q * Number(d.hpp_satuan || 0); }));
+      const menus = Object.values(menu).sort((a, b) => b.omzet - a.omzet);
+      const ex = (appState.expenses || []).filter(e => inM(e.tanggal)), sumEx = fn => ex.filter(fn).reduce((a, e) => a + Number(e.nominal || 0), 0);
+      const bopCat = {}; ex.filter(e => e.jenis === 'BOP').forEach(e => { const k = e.kategori || 'BOP'; bopCat[k] = (bopCat[k] || 0) + Number(e.nominal || 0); });
+      const kanalSum = c => (appState.sales || []).filter(sl => inM(sl.tanggal) && (sl.metode_bayar === 'QRIS' ? 'QRIS' : 'Tunai') === c).reduce((a, sl) => a + (sl.details || []).reduce((b, d) => b + Number(d.qty_terjual || 0) * Number(d.harga_satuan || 0), 0), 0);
+      const assets = (appState.assets || []).map(a => { const h = Number(a.harga_beli || 0), u = Math.max(1, Number(a.umur_pakai_bln || 12)), bd = a.tanggal_beli ? new Date(a.tanggal_beli) : new Date(), rd = new Date(m + '-28');
+        const el = Math.max(0, (rd.getFullYear() - bd.getFullYear()) * 12 + rd.getMonth() - bd.getMonth()); return { nama: a.nama_aset, tgl: a.tanggal_beli || '-', harga: h, susut: h / u, buku: Math.max(0, h - Math.min(h, el * h / u)), sumber: { KAS: 'Kas usaha', PRIBADI: 'Uang pribadi owner', TANPA: 'Aset lama' }[a.sumber_bayar || 'TANPA'] }; });
+      return { m, E, K, r, menus, bopCat, belanja: sumEx(e => e.jenis === 'HPP'), gajiBayar: sumEx(e => e.jenis === 'GAJI'), bopBayar: sumEx(e => e.jenis === 'BOP'),
+        tarik: sumEx(e => e.jenis === 'TARIK_BERSIH'), kembali: sumEx(e => e.jenis === 'PENGEMBALIAN_MODAL'),
+        investBulan: (appState.investments || []).filter(i => inM(i.tanggal)).reduce((a, i) => a + Number(i.nominal || 0), 0),
+        tunai: kanalSum('Tunai'), qris: kanalSum('QRIS'), assets };
+    }
+    async function downloadReportPdf() {
+      if (currentRole !== 'owner') return showToast('Laporan PDF hanya untuk Owner.', 'error');
+      const m = document.getElementById('rep-month').value || activeMonth, btn = document.getElementById('rep-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyiapkan PDF...'; }
+      try {
+        await ensurePdfLib();
+        const D = buildReportData(m), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'pt', format: 'a4' });
+        const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40, BR = [61, 37, 30], GOLD = [201, 148, 78];
+        const rp = v => { const n = Math.round(Number(v) || 0); return (n < 0 ? '-Rp ' : 'Rp ') + Math.abs(n).toLocaleString('id-ID'); };
+        const pr = D.r, nm = (appState.settings && (appState.settings.nama_usaha || appState.settings.business_name)) || 'Jajap Rasa Kopi';
+        doc.setFillColor(...BR); doc.rect(0, 0, W, 78, 'F'); doc.setFillColor(...GOLD); doc.rect(0, 78, W, 3, 'F');
+        doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text(nm, M, 38);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text('Laporan Keuangan Bulanan - Periode ' + m, M, 58);
+        doc.setFontSize(8); doc.text('Dicetak ' + TODAY_STR + ' oleh ' + ((currentProfile && (currentProfile.nama || currentProfile.login_id)) || 'Owner'), W - M, 58, { align: 'right' });
+        doc.setTextColor(40, 30, 25);
+        let y = 104;
+        const kpi = [['Omzet', rp(pr.omzet)], ['HPP', rp(pr.hpp)], ['Laba Kotor', rp(pr.lk)], [pr.labaBersih < 0 ? 'Rugi Bersih' : 'Laba Bersih', rp(pr.labaBersih)]], bw = (W - 2 * M - 30) / 4;
+        kpi.forEach((k, i) => { const x = M + i * (bw + 10); doc.setFillColor(247, 241, 232); doc.setDrawColor(226, 210, 190); doc.roundedRect(x, y, bw, 52, 6, 6, 'FD');
+          doc.setFontSize(8); doc.setTextColor(120, 90, 70); doc.setFont('helvetica', 'bold'); doc.text(k[0].toUpperCase(), x + 8, y + 16);
+          doc.setFontSize(11.5); doc.setTextColor(i === 3 && pr.labaBersih < 0 ? 180 : 40, i === 3 && pr.labaBersih < 0 ? 40 : 30, i === 3 && pr.labaBersih < 0 ? 40 : 25); doc.text(k[1], x + 8, y + 38); });
+        y += 66; doc.setTextColor(40, 30, 25);
+        const sec = t => { if (y > H - 130) { doc.addPage(); y = 50; } doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...BR); doc.text(t, M, y); doc.setDrawColor(...GOLD); doc.setLineWidth(1.2); doc.line(M, y + 4, M + 40, y + 4); y += 12; };
+        const tbl = (head, body, opt = {}) => { doc.autoTable({ startY: y, head: [head], body, margin: { left: M, right: M }, theme: 'grid', styles: { fontSize: 8.5, cellPadding: 4, lineColor: [226, 210, 190], lineWidth: 0.4, textColor: [40, 30, 25] },
+          headStyles: { fillColor: BR, textColor: 255, fontStyle: 'bold' }, alternateRowStyles: { fillColor: [251, 247, 241] }, columnStyles: opt.cols || {}, didParseCell: d => { if (d.section === 'head' && opt.cols && opt.cols[d.column.index]) d.cell.styles.halign = 'right'; if (opt.dpc) opt.dpc(d); } }); y = doc.lastAutoTable.finalY + 18; };
+        const R = { halign: 'right' };
+        sec('1. Laba Rugi Bulan Ini');
+        const lr = [['Omzet (' + pr.cup + ' cup)', rp(pr.omzet)], ['HPP (harga pokok penjualan)', '(' + rp(pr.hpp) + ')'], ['Laba Kotor', rp(pr.lk)],
+          ['Gaji (hak bulan ini)', '(' + rp(pr.payroll) + ')'], ['Biaya tetap & penyusutan', '(' + rp(pr.fixed) + ')'], ['BOP lain', '(' + rp(pr.bop) + ')'], ['Waste, RnD & kerugian stok', '(' + rp(pr.waste + pr.rugiOpname) + ')'],
+          ['LABA BERSIH', rp(pr.labaBersih)]];
+        tbl(['Komponen', 'Nilai'], lr, { cols: { 1: R }, dpc: d => { if (d.section === 'body' && (d.row.index === 2 || d.row.index === 7)) d.cell.styles.fontStyle = 'bold'; } });
+        sec('2. Dompet & Kas Real (per tanggal cetak)');
+        const W4 = D.E.wallets;
+        tbl(['Dompet', 'Saldo', 'Fungsi'], [['Dompet HPP', rp(W4.HPP), 'Belanja bahan baku'], ['Dompet Operasional', rp(W4.OPS), 'Gaji, biaya tetap, BOP, tarik laba'], ['Dompet Cadangan', rp(W4.CAD), 'Penutup kekurangan Operasional'], ['Dana Aset', rp(W4.ASET), 'Penyisihan penyusutan'],
+          ['Jumlah 4 dompet', rp(D.K.totalDompet), ''], ['Kas Real', rp(D.K.kasReal), 'Uang riil tunai + QRIS'], ['Selisih Kas Real', rp(D.K.selisih), 'Harus Rp 0'], ['Saldo bebas', rp(D.K.saldoBebas), 'Setelah gaji & tagihan belum dibayar']], { cols: { 1: R } });
+        sec('3. Penjualan per Menu - ' + m);
+        const tq = D.menus.reduce((a, x) => a + x.qty, 0), to = D.menus.reduce((a, x) => a + x.omzet, 0), th = D.menus.reduce((a, x) => a + x.hpp, 0);
+        tbl(['Menu', 'Qty', 'Omzet', 'HPP', 'Laba Kotor', 'Margin'], D.menus.map(x => [x.nama, x.qty, rp(x.omzet), rp(x.hpp), rp(x.omzet - x.hpp), x.omzet ? ((x.omzet - x.hpp) / x.omzet * 100).toFixed(1) + '%' : '-']).concat([['TOTAL', tq, rp(to), rp(th), rp(to - th), to ? ((to - th) / to * 100).toFixed(1) + '%' : '-']]).concat(D.menus.length ? [] : [['Belum ada penjualan', '', '', '', '', '']]),
+          { cols: { 1: R, 2: R, 3: R, 4: R, 5: R }, dpc: d => { if (d.section === 'body' && d.row.index === D.menus.length && D.menus.length) d.cell.styles.fontStyle = 'bold'; } });
+        sec('4. Penerimaan & Pengeluaran Kas - ' + m);
+        const bopRows = Object.keys(D.bopCat).map(k => ['   BOP: ' + k, rp(D.bopCat[k])]);
+        tbl(['Uraian', 'Nilai'], [['Penjualan tunai', rp(D.tunai)], ['Penjualan QRIS', rp(D.qris)], ['Investasi dana masuk', rp(D.investBulan)], ['Belanja HPP (bahan)', rp(D.belanja)], ['Gaji dibayar', rp(D.gajiBayar)], ['BOP & tagihan dibayar', rp(D.bopBayar)]].concat(bopRows).concat([['Tarik laba owner', rp(D.tarik)], ['Pengembalian modal owner', rp(D.kembali)]]), { cols: { 1: R } });
+        sec('5. Modal Owner (sejak awal)');
+        const sisaM = Math.max(0, D.E.totalInvest - D.E.totalKembali);
+        tbl(['Uraian', 'Nilai'], [['Total modal disetor (investasi)', rp(D.E.totalInvest)], ['Sudah dikembalikan', rp(D.E.totalKembali)], ['Sisa modal belum dikembalikan', rp(sisaM)]], { cols: { 1: R } });
+        sec('6. Aset & Peralatan');
+        tbl(['Aset', 'Tgl Beli', 'Harga', 'Penyusutan/bln', 'Nilai Buku', 'Dibayar dari'], D.assets.length ? D.assets.map(a => [a.nama, a.tgl, rp(a.harga), rp(a.susut), rp(a.buku), a.sumber]) : [['Belum ada aset', '', '', '', '', '']], { cols: { 2: R, 3: R, 4: R } });
+        const n = doc.getNumberOfPages();
+        for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(140, 120, 105); doc.setFont('helvetica', 'normal');
+          doc.text('Dokumen rahasia - hanya untuk Owner', M, H - 22); doc.text('Halaman ' + i + ' dari ' + n, W - M, H - 22, { align: 'right' }); }
+        doc.save('Laporan_Jajap_Rasa_Kopi_' + m + '.pdf');
+        showToast('Laporan ' + m + ' diunduh.');
+      } catch (e) { showToast('Gagal membuat PDF: ' + (e && e.message || e), 'error'); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = 'Unduh Laporan PDF'; } }
+    }
+    function renderStatusBoard() {
+      fillReportMonths();
+      const el = document.getElementById('finance-status-board'); if (!el) return;
+      const E = computeFinanceEngine(), r = E.cur, K = computeKasCukup(E);
+      if (!r) { el.innerHTML = ''; return; }
+      const box = (l, v, cls, sub) => `<div class="rounded-xl border border-coffee-200 bg-white p-3"><p class="text-[10px] font-bold uppercase text-coffee-600">${l}</p><p class="font-display font-extrabold text-base ${cls}">${v}</p>${sub ? `<p class="text-[10px] text-coffee-500 mt-0.5">${sub}</p>` : ''}</div>`;
+      const gajiHak = r.payroll, loss = r.waste + r.rugiOpname;
+      const lb = r.labaBersih;
+      const ln = (l, v) => `<div class="flex justify-between gap-2"><span>${l}</span><b>${v}</b></div>`;
+      el.innerHTML = `<div class="rounded-2xl border border-coffee-200 bg-coffee-50/60 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2"><h3 class="font-display font-bold text-sm text-coffee-900">Status Usaha — ${r.m}</h3><span class="text-[10px] text-coffee-500">angka kinerja, bukan dompet</span></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          ${box('Omzet', formatRp(r.omzet), 'text-coffee-900', `${r.cup} cup`)}
+          ${box('HPP', formatRp(r.hpp), 'text-coffee-800', 'masuk Dompet HPP')}
+          ${box('Laba Kotor', formatRp(r.lk), r.lk < 0 ? 'text-rose-700' : 'text-emerald-800', `Cadangan ${E.pct}% • sisanya Operasional`)}
+          ${box(lb < 0 ? 'Rugi Bersih' : 'Laba Bersih', formatRp(lb), lb < 0 ? 'text-rose-700' : 'text-emerald-800', 'Laba Kotor − semua biaya')}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-coffee-800">
+          <div class="space-y-1 bg-white/70 rounded-xl p-2.5 border border-coffee-100"><p class="font-bold text-coffee-900">Biaya pengurang Laba Kotor</p>
+            ${ln('Gaji (hak bulan ini)', formatRp(gajiHak))}${ln('Biaya tetap & penyusutan', formatRp(r.fixed))}${ln('BOP lain', formatRp(r.bop))}${ln('Waste & kerugian stok', formatRp(loss))}
+            <div class="flex justify-between gap-2 border-t border-coffee-200 pt-1 font-bold"><span>Total biaya</span><b>${formatRp(r.biaya)}</b></div></div>
+          <div class="space-y-1 bg-white/70 rounded-xl p-2.5 border border-coffee-100"><p class="font-bold text-coffee-900">Uang & saldo</p>
+            ${ln('Saldo bebas (boleh dipakai/ditarik)', `<span class="${K.saldoBebas < 0 ? 'text-rose-700' : 'text-emerald-700'}">${formatRp(K.saldoBebas)}</span>`)}
+            ${ln('Kas Real (uang riil)', formatRp(K.kasReal))}
+            ${ln('Selisih Kas Real vs jumlah dompet', `<span class="${Math.abs(K.selisih) >= 1 ? 'text-rose-700' : 'text-emerald-700'}">${formatRp(K.selisih)}</span>`)}
+            ${Math.abs(K.selisih) >= 1 ? '<p class="text-[10px] text-rose-700">Selisih ≠ Rp0: biasanya karena saldo awal dompet tidak sama dengan saldo awal Kas Tunai + QRIS (atur di Saldo Awal).</p>' : ''}</div>
+        </div></div>`;
     }
     function renderPemenuhanBiaya() {
       const targets = ['pemenuhan-board'].map(id => document.getElementById(id)).filter(Boolean);
@@ -6672,8 +6880,7 @@
       const need = r.biaya + r.deficitPrev, funds = Math.max(0, r.avail);
       const covered = Math.min(need, funds), kurang = Math.max(0, need - funds);
       const pct = need > 0 ? Math.round(covered / need * 100) : 100;
-      const reserveBefore = r.reserveEnd + r.cover;
-      const K = computeKasCukup(E), kasReal = K.kasReal;
+            const K = computeKasCukup(E);
       const line = (l, v, cls = '') => `<div class="flex justify-between gap-2 ${cls}"><span>${l}</span><b>${v}</b></div>`;
       const lkPerCup = r.cup > 0 ? r.lk / r.cup : (() => { const sl = appState.sales || []; let lk = 0, c = 0; sl.forEach(x => (x.details || []).forEach(d => { const q = Number(d.qty_terjual || 0); lk += q * (Number(d.harga_satuan || 0) - Number(d.hpp_satuan || 0)); c += q; })); return c ? lk / c : 0; })();
       const netPerCup = lkPerCup * (1 - E.pct / 100) - r.bonusRate;
@@ -6682,15 +6889,15 @@
       if (kurang <= 0) { status = r.profit > 0 ? `✅ Semua biaya bulan ini tertutup. Profit sementara ${formatRp(r.profit)}.` : '✅ Semua biaya bulan ini tertutup, belum ada profit.'; tone = 'emerald'; }
       else if (r.deficitEnd <= 0) { status = `🟡 Kurang ${formatRp(kurang)} dari laba kotor — ditutup Dompet Cadangan ${formatRp(r.cover)}.`; tone = 'amber'; }
       else { status = `🔴 Kurang ${formatRp(kurang)}; cadangan hanya menutup ${formatRp(r.cover)}. Defisit berjalan ${formatRp(r.deficitEnd)} (dibawa ke bulan depan / ditutup modal owner).`; tone = 'rose'; }
-      const kasTone = K.kasBebas < 0 ? 'rose' : 'emerald';
+      const kasTone = K.saldoBebas < 0 ? 'rose' : 'emerald';
       const warn = `<div class="rounded-xl border border-${kasTone}-200 bg-white/80 p-2.5 text-[11px] space-y-1">
-        <p class="font-bold text-coffee-900">💵 Kecukupan Kas <span class="font-normal text-coffee-500">(uang riil vs kewajiban)</span></p>
-        ${line('Kas Real', formatRp(K.kasReal))}
-        ${line('Dikunci untuk belanja bahan (Dompet HPP positif)', '-' + formatRp(K.kunciHpp))}
+        <p class="font-bold text-coffee-900">💵 Saldo Bebas <span class="font-normal text-coffee-500">(uang Operasional setelah kewajiban)</span></p>
+        ${line('Dompet Operasional', formatRp(K.opsBalance))}
+        ${K.hppMinus < 0 ? line('Dompet HPP minus (belanja mendahului penjualan)', '-' + formatRp(-K.hppMinus)) : ''}
         ${line('Gaji belum dibayar', '-' + formatRp(K.gaji))}
         ${line('Tagihan biaya tetap belum lunas', '-' + formatRp(K.tagihan))}
-        ${line(K.kasBebas < 0 ? 'Kas kurang' : 'Kas bebas setelah kewajiban', formatRp(Math.abs(K.kasBebas)), `border-t border-coffee-200 pt-1 ${K.kasBebas < 0 ? 'text-rose-700' : 'text-emerald-700'}`)}
-        ${K.kasBebas < 0 ? `<p class="text-rose-800 font-semibold">⚠ Uang riil belum cukup untuk kewajiban. Perlu tambahan modal (Investasi Dana) atau tunggu penjualan sebelum gaji/tagihan dibayar penuh.</p>` : ''}</div>`;
+        ${line(K.saldoBebas < 0 ? 'Saldo bebas minus' : 'Saldo bebas', formatRp(K.saldoBebas), `border-t border-coffee-200 pt-1 ${K.saldoBebas < 0 ? 'text-rose-700' : 'text-emerald-700'}`)}
+        ${K.saldoBebas < 0 ? `<p class="text-rose-800 font-semibold">⚠ Operasional belum cukup untuk kewajiban. Tunggu penjualan atau catat Investasi Dana sebelum gaji/tagihan dibayar penuh.</p>` : ''}</div>`;
       const html = `<div class="rounded-2xl border border-${tone}-200 bg-${tone}-50/60 p-4 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-display font-bold text-sm text-coffee-900">Pemenuhan Biaya Tetap — ${r.m}</h3><span class="text-[11px] font-bold text-coffee-700">${pct}% terpenuhi</span></div>
         <div class="h-2.5 rounded-full bg-white border border-coffee-200 overflow-hidden"><div class="h-full ${kurang > 0 ? (r.deficitEnd > 0 ? 'bg-rose-500' : 'bg-amber-500') : 'bg-emerald-500'}" style="width:${Math.min(100, pct)}%"></div></div>
@@ -6749,7 +6956,7 @@
           sourceType: 'INVEST',
           tanggal: inv.tanggal,
           jenis: `Investasi Dana (${inv.kanal})`,
-          dompet: inv.dompet,
+          dompet: WALLET_LABEL[normalizeWallet(inv.dompet)],
           kanal: inv.kanal,
           keterangan: inv.keterangan || 'Suntikan modal usaha',
           kasMasuk: Number(inv.nominal || 0),
@@ -6773,7 +6980,7 @@
           sourceType: 'EXPENSE',
           tanggal: ex.tanggal,
           jenis: labelJenis,
-          dompet: ex.dompet,
+          dompet: WALLET_LABEL[ex.jenis === 'HPP' ? 'HPP' : ex.jenis === 'PENGEMBALIAN_MODAL' ? normalizeWallet(ex.dompet) : 'OPS'],
           kanal: ex.kanal || 'Tunai',
           keterangan: ex.keterangan || ex.kategori,
           kasMasuk: 0,
@@ -6781,16 +6988,16 @@
         });
       });
 
+      computeFinanceEngine().assetCash.list.forEach((c, i) => entries.push({ id: `AST-${c.ref}-${i}`, rawId: c.ref, sourceType: 'ASSET', tanggal: c.tanggal, jenis: c.ket.startsWith('Beli') ? 'Beli Aset' : 'Pengembalian Modal Owner',
+        dompet: c.ket.startsWith('Beli') ? 'Dana Aset / Operasional' : 'Dompet Operasional', kanal: c.kanal, keterangan: c.ket, kasMasuk: 0, kasKeluar: c.nominal }));
+
       // Urutkan kronologis dari tanggal terlama ke terbaru untuk menghitung saldo berjalan
       const chronologicalAsc = [...entries].sort((a, b) => {
         if (a.tanggal !== b.tanggal) return (a.tanggal || '').localeCompare(b.tanggal || '');
         return String(a.id).localeCompare(String(b.id));
       });
 
-      let runningBal = Number(appState.walletInitial.hpp || 0)
-        + Number(appState.walletInitial.ops || 0)
-        + Number(appState.walletInitial.gross || 0)
-        + Number(appState.walletInitial.net || 0);
+      let runningBal = (() => { const o = walletInit(); return o.HPP + o.OPS + o.CAD + o.ASET; })();
 
       const withRunningBalance = chronologicalAsc.map(item => {
         runningBal += Number(item.kasMasuk || 0) - Number(item.kasKeluar || 0);
@@ -6826,7 +7033,7 @@
       tbody.innerHTML = filtered.map(row => {
         const isMasuk = row.kasMasuk > 0;
         const editB = row.sourceType === 'EXPENSE' ? editBtn('exp', row.rawId) : row.sourceType === 'INVEST' ? editBtn('invest', row.rawId) : editBtn('sale', row.rawId);
-        const actionBtn = editB + (row.sourceType === 'EXPENSE'
+        const actionBtn = row.sourceType === 'ASSET' ? '<span class="text-[10px] text-coffee-400">otomatis</span>' : editB + (row.sourceType === 'EXPENSE'
           ? `<button type="button" onclick="deleteExpenseItem(${row.rawId})" class="text-red-600 hover:underline font-bold min-h-0">Hapus</button>`
           : row.sourceType === 'INVEST'
             ? `<button type="button" onclick="deleteInvestmentItem(${row.rawId})" class="text-red-600 hover:underline font-bold min-h-0">Hapus</button>`
@@ -7115,6 +7322,8 @@
         document.getElementById('asset-umur').value = a.umur_pakai_bln;
         document.getElementById('asset-kondisi').value = a.kondisi_perawatan || '';
         document.getElementById('asset-include-fixed').checked = a.masuk_biaya_tetap !== false;
+        document.getElementById('asset-sumber').value = a.sumber_bayar || 'TANPA'; document.getElementById('asset-kanal').value = a.kanal_bayar || 'Tunai';
+        document.getElementById('asset-kanal-wrap').classList.toggle('hidden', (a.sumber_bayar || 'TANPA') !== 'KAS');
       } else {
         const nums = (appState.assets || [])
           .map(a => parseInt((a.kode_aset || '').split('-')[1], 10))
@@ -7129,6 +7338,7 @@
         document.getElementById('asset-umur').value = 12;
         document.getElementById('asset-kondisi').value = '';
         document.getElementById('asset-include-fixed').checked = true;
+        document.getElementById('asset-sumber').value = 'KAS'; document.getElementById('asset-kanal').value = 'Tunai'; document.getElementById('asset-kanal-wrap').classList.remove('hidden');
       }
       modal.classList.remove('hidden');
     }
@@ -7144,7 +7354,11 @@
       const kondisi = document.getElementById('asset-kondisi').value.trim();
       const masukFixed = document.getElementById('asset-include-fixed').checked;
 
-      const obj = { kode_aset: kode, nama_aset: nama, tanggal_beli: tgl, harga_beli: harga, umur_pakai_bln: umur, masuk_biaya_tetap: masukFixed, kondisi_perawatan: kondisi };
+      const sumber = document.getElementById('asset-sumber').value, kanalBayar = document.getElementById('asset-kanal').value;
+      const obj = { kode_aset: kode, nama_aset: nama, tanggal_beli: tgl, harga_beli: harga, umur_pakai_bln: umur, masuk_biaya_tetap: masukFixed, kondisi_perawatan: kondisi, sumber_bayar: sumber, kanal_bayar: kanalBayar };
+      { const old = mode === 'edit' ? appState.assets.find(a => a.kode_aset === kode) : null;
+        const oldCash = old && (old.sumber_bayar === 'KAS') ? Number(old.harga_beli || 0) : 0, newCash = sumber === 'KAS' ? harga : 0;
+        if (newCash > oldCash && fundsBlocked(newCash - oldCash)) return; }
 
       if (mode === 'add') {
         appState.assets.push(obj);
@@ -7244,7 +7458,7 @@
     }
 
     // Laba usaha kumulatif setelah semua biaya; negatif = defisit berjalan yang belum tertutup.
-    function computeAllTimeNetProfit() { const E = computeFinanceEngine(); return E.profitTotal - E.deficit; }
+    function computeAllTimeNetProfit() { return computeFinanceEngine().labaBersihTotal; }
 
     function getDashboardPayrollSummary(salesInRange) {
       const attendance = appState.attendance.filter(a => isWithinDashboardRange(a.tanggal));
@@ -7342,10 +7556,10 @@
       const wIn = name => wt.filter(t=>t.ke===name).reduce((a,t)=>a+Number(t.nominal||0),0);
       const wOut = name => wt.filter(t=>t.dari===name).reduce((a,t)=>a+Number(t.nominal||0),0);
       const FE = computeFinanceEngine();
-      const walletHpp = FE.wallets['Dompet HPP'];
-      const walletOps = FE.wallets['Dompet Operasional'];
-      const walletGross = FE.wallets['Dompet Laba Kotor'];
-      const walletNet = FE.wallets['Dompet Bersih'];
+      const walletHpp = FE.wallets.HPP;
+      const walletOps = FE.wallets.OPS;
+      const walletCad = FE.wallets.CAD;
+      const walletAset = FE.wallets.ASET;
 
       const allTunaiSales = appState.sales
         .filter(sl => sl.metode_bayar !== 'QRIS')
@@ -7364,14 +7578,15 @@
       const transferKeluarTunai = (appState.cashTransfers || []).filter(t => t.dari === 'Tunai').reduce((sum, t) => sum + Number(t.nominal || 0), 0);
       const transferMasukQris = (appState.cashTransfers || []).filter(t => t.ke === 'QRIS').reduce((sum, t) => sum + Number(t.nominal || 0), 0);
       const transferKeluarQris = (appState.cashTransfers || []).filter(t => t.dari === 'QRIS').reduce((sum, t) => sum + Number(t.nominal || 0), 0);
-      const kasTunai = Number(wInit.kas_tunai || 0) + allTunaiSales + invTunai - expTunai + transferMasukTunai - transferKeluarTunai;
-      const kasQris = Number(wInit.kas_qris || 0) + allQrisSales + invQris - expQris + transferMasukQris - transferKeluarQris;
+      const acash = FE.assetCash.list, acTunai = acash.filter(c => c.kanal !== 'QRIS').reduce((a, c) => a + c.nominal, 0), acQris = acash.filter(c => c.kanal === 'QRIS').reduce((a, c) => a + c.nominal, 0);
+      const kasTunai = Number(wInit.kas_tunai || 0) + allTunaiSales + invTunai - expTunai - acTunai + transferMasukTunai - transferKeluarTunai;
+      const kasQris = Number(wInit.kas_qris || 0) + allQrisSales + invQris - expQris - acQris + transferMasukQris - transferKeluarQris;
       const kasReal = kasTunai + kasQris;
 
       // Update Keuangan UI
       if (document.getElementById('wallet-transfer-tanggal') && !document.getElementById('wallet-transfer-tanggal').value) document.getElementById('wallet-transfer-tanggal').value=TODAY_STR;
       const walletTransferHistory=document.getElementById('wallet-transfer-history');
-      if(walletTransferHistory){const recent=(appState.walletTransfers||[]).slice(0,5);walletTransferHistory.innerHTML=recent.length?'<strong>5 Transfer Dompet Terakhir</strong>'+recent.map(t=>`<div class="flex justify-between gap-2"><span>${t.tanggal} · ${t.dari} → ${t.ke}</span><b>${formatRp(t.nominal)}</b></div>`).join(''):'Belum ada riwayat transfer dompet.';}
+      if(walletTransferHistory){const recent=(appState.walletTransfers||[]).slice(0,5);walletTransferHistory.innerHTML=recent.length?'<strong>5 Transfer Dompet Terakhir</strong>'+recent.map(t=>`<div class="flex justify-between gap-2"><span>${t.tanggal} · ${WALLET_LABEL[normalizeWallet(t.dari)]} → ${WALLET_LABEL[normalizeWallet(t.ke)]}</span><b>${formatRp(t.nominal)}</b></div>`).join(''):'Belum ada riwayat transfer dompet.';}
       if (document.getElementById('kas-transfer-tanggal') && !document.getElementById('kas-transfer-tanggal').value) {
         document.getElementById('kas-transfer-tanggal').value = TODAY_STR;
       }
@@ -7385,39 +7600,30 @@
           const recentTransfers = [...(appState.cashTransfers || [])].sort((a, b) => (b.id || 0) - (a.id || 0)).slice(0, 5);
           transferHistory.innerHTML = recentTransfers.length ? '<p class="text-[10px] font-bold text-violet-900">5 Transfer Terakhir</p>' + recentTransfers.map(t => `<div class="flex items-center justify-between gap-2 text-[10px] text-violet-900"><span>${t.tanggal || '-'} · ${t.dari} → ${t.ke}</span><strong>${formatRp(t.nominal)}</strong></div>`).join('') : '<p class="text-[11px] text-violet-700">Belum ada riwayat transfer.</p>';
         }
-        document.getElementById('wallet-hpp').textContent = formatRp(walletHpp);
-        document.getElementById('wallet-ops').textContent = formatRp(walletOps);
-        document.getElementById('wallet-gross').textContent = formatRp(walletGross);
-        document.getElementById('wallet-net').textContent = formatRp(Math.max(0, walletNet));
-        const netSub = document.getElementById('wallet-net-sub');
-        if (netSub) {
-          const profitNet = FE.profitTotal;
-          netSub.innerHTML = `<div class="flex justify-between"><span>Profit usaha</span><b>${formatRp(profitNet)}</b></div>`
-            + (FE.modalTambahan ? `<div class="flex justify-between"><span>Modal tambahan owner</span><b>${formatRp(FE.modalTambahan)}</b></div>` : '')
-            + (FE.deficit > 0 ? `<div class="flex justify-between text-rose-700 font-bold"><span>⚠ Defisit berjalan</span><b>-${formatRp(FE.deficit)}</b></div>` : '')
-            + (walletNet < 0 ? `<div class="flex justify-between text-rose-700"><span>Penarikan melebihi saldo</span><b>${formatRp(walletNet)}</b></div>` : '');
-        }
-        const grossCap = document.getElementById('wallet-gross-cap');
-        if (grossCap) grossCap.textContent = FE.cur && FE.cur.biaya > 0
-          ? `Sebelum biaya. Bulan ini laba kotor ${formatRp(FE.cur.lk)} vs kebutuhan biaya ${formatRp(FE.cur.biaya)} — lihat papan Pemenuhan Biaya.`
-          : 'Margin kotor berjalan sebelum dikurangi gaji & biaya tetap.';
+        const setW = (id, v) => { const e = document.getElementById(id); if (!e) return; e.textContent = formatRp(v); e.classList.toggle('text-rose-700', v < 0); };
+        setW('wallet-hpp', walletHpp); setW('wallet-ops', walletOps); setW('wallet-cad', walletCad); setW('wallet-aset', walletAset);
+        { const Kc = computeKasCukup(FE);
+          const hc = document.getElementById('wallet-hpp-cap'); if (hc) hc.textContent = walletHpp < 0 ? `Minus ${formatRp(-walletHpp)}: belanja mendahului penjualan; terisi lagi oleh HPP penjualan berikutnya.` : 'Jatah belanja bahan baku, premix & kemasan. Terisi dari HPP setiap penjualan.';
+          const cc = document.getElementById('wallet-cad-cap'); if (cc) cc.textContent = `Batas ${FE.capMonths > 0 && FE.cur && FE.cur.cap < Infinity ? formatRp(FE.cur.cap) : 'tak terbatas'}. Disisihkan ${FE.pct}% dari laba kotor; menutup kekurangan Operasional.`;
+          const ac = document.getElementById('wallet-aset-cap'); if (ac) ac.textContent = 'Penyisihan penyusutan untuk beli/ganti peralatan.';
+          const oc = document.getElementById('wallet-ops-cap'); if (oc) oc.innerHTML = `Saldo bebas: <b class="${Kc.saldoBebas < 0 ? 'text-rose-700' : ''}">${formatRp(Kc.saldoBebas)}</b> (setelah gaji ${formatRp(Kc.gaji)} &amp; tagihan ${formatRp(Kc.tagihan)} belum dibayar).`; }
+        renderStatusBoard();
         renderPemenuhanBiaya();
         { const rc = document.getElementById('wallet-kas-recon'); if (rc) {
-            const wl = FE.wallets, dana = kasReal - wl['Dompet HPP'] - wl['Dompet Operasional'] - wl['Dompet Laba Kotor'];
+            const wl = FE.wallets, K0 = computeKasCukup(FE);
             const ln = (l, v, c = '') => `<div class="flex justify-between gap-2 ${c}"><span>${l}</span><b>${formatRp(v)}</b></div>`;
-            const K0 = computeKasCukup(FE);
-            rc.innerHTML = `<p class="font-bold text-gold-400 mb-0.5">Kas Real terdiri dari</p>` + ln('Dompet HPP (jatah belanja bahan)', wl['Dompet HPP']) + ln('Dompet Cadangan', wl['Dompet Operasional']) + ln('Dompet Laba Kotor', wl['Dompet Laba Kotor'])
-              + (Math.abs(dana) >= 1 ? ln('Dana lain (modal Dompet Bersih, tarik profit, selisih saldo awal)', dana) : '')
-              + ln('= Kas Real', kasReal, 'border-t border-coffee-600/60 pt-0.5 text-white')
+            rc.innerHTML = `<p class="font-bold text-gold-400 mb-0.5">Kas Real = jumlah 4 dompet</p>` + ln('Dompet HPP', wl.HPP) + ln('Dompet Operasional', wl.OPS) + ln('Dompet Cadangan', wl.CAD) + ln('Dana Aset', wl.ASET)
+              + ln('= Jumlah dompet', K0.totalDompet, 'border-t border-coffee-600/60 pt-0.5 text-white')
+              + ln('Kas Real', kasReal) + ln('Selisih Kas Real', K0.selisih, Math.abs(K0.selisih) >= 1 ? 'text-rose-300' : 'text-emerald-300')
               + (K0.kewajiban > 0 ? `<p class="text-amber-200 pt-1">Di dalam uang ini sudah ada hak yang belum dibayar: gaji ${formatRp(K0.gaji)} + tagihan biaya tetap ${formatRp(K0.tagihan)}.</p>` : ''); } }
-        { const oc = document.getElementById('wallet-ops-cap'); if (oc) oc.textContent = FE.earmarkedLeft > 0 ? `Disiapkan menutup kekurangan gaji/biaya bulan ini: ${formatRp(FE.earmarkedLeft)}. Berkurang saat gaji/biaya benar-benar dibayar.` : 'Disisihkan dari laba kotor setiap bulan (dibatasi biaya tetap N bulan). Dipakai menutup kekurangan gaji & biaya tetap.'; }
-        { const kw = document.getElementById('wallet-kas-warn'); if (kw) { const K = computeKasCukup(FE); if (K.kasBebas < 0) { kw.textContent = `⚠ Kurang ${formatRp(-K.kasBebas)} untuk gaji & biaya tetap`; kw.classList.remove('hidden'); } else kw.classList.add('hidden'); } }
+        { const kw = document.getElementById('wallet-kas-warn'); if (kw) { const K = computeKasCukup(FE); if (K.saldoBebas < 0) { kw.textContent = `⚠ Saldo bebas minus ${formatRp(-K.saldoBebas)} (gaji & biaya tetap belum tertutup)`; kw.classList.remove('hidden'); } else kw.classList.add('hidden'); } }
         { const pmS = document.getElementById('pm-sisa'); if (pmS) pmS.textContent = `Sisa modal yang belum dikembalikan: ${formatRp(pengembalianModalSisa())} (dari total investasi ${formatRp(FE.totalInvest)})`; const pmT = document.getElementById('pm-tanggal'); if (pmT && !pmT.value) pmT.value = TODAY_STR; }
 
-        document.getElementById('init-wallet-hpp').value = wInit.hpp;
-        document.getElementById('init-wallet-ops').value = wInit.ops;
-        document.getElementById('init-wallet-gross').value = wInit.gross;
-        document.getElementById('init-wallet-net').value = wInit.net;
+        { const o = walletInit();
+          document.getElementById('init-wallet-hpp').value = o.HPP;
+          document.getElementById('init-wallet-ops').value = o.OPS;
+          document.getElementById('init-wallet-cad').value = o.CAD;
+          document.getElementById('init-wallet-aset').value = o.ASET; }
         document.getElementById('init-kas-tunai').value = wInit.kas_tunai || 0;
         document.getElementById('init-kas-qris').value = wInit.kas_qris || 0;
       }
@@ -8141,7 +8347,7 @@
         fields: [
           { id: 'tanggal', label: 'Tanggal', type: 'date', value: inv.tanggal, half: true },
           { id: 'kanal', label: 'Kanal', type: 'select', value: inv.kanal || 'Tunai', options: KANAL_OPTS, half: true },
-          { id: 'dompet', label: 'Dompet Tujuan', type: 'select', value: inv.dompet, options: [['Dompet HPP', '1. Dompet HPP'], ['Dompet Operasional', '2. Dompet Cadangan'], ['Dompet Bersih', '4. Dompet Bersih']], half: true },
+          { id: 'dompet', label: 'Dompet Tujuan', type: 'select', value: normalizeWallet(inv.dompet), options: [['HPP', 'Dompet HPP'], ['OPS', 'Dompet Operasional'], ['CAD', 'Dompet Cadangan'], ['ASET', 'Dana Aset']], half: true },
           { id: 'nominal', label: 'Nominal (Rp)', type: 'number', value: Number(inv.nominal), step: 'any', min: 1, half: true },
           { id: 'keterangan', label: 'Keterangan', type: 'text', value: inv.keterangan || '' }
         ],
@@ -8437,7 +8643,7 @@
 
         const emptyKeys = ['sales','purchases','premixBatches','premixBatchDetails','stockOpnames','wasteLogs','attendance','expenses','investments','cashTransfers','walletTransfers','fixedCostBills'];
         emptyKeys.forEach(key => { appState[key] = []; });
-        appState.walletInitial = { hpp: 0, ops: 0, gross: 0, net: 0, kas_tunai: 0, kas_qris: 0 };
+        appState.walletInitial = { w2: { hpp: 0, ops: 0, cad: 0, aset: 0 }, kas_tunai: 0, kas_qris: 0 };
         if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
         cloudSyncTimer = null;
         cloudSyncBusy = false;
@@ -9102,8 +9308,10 @@
       saveLocalState(); if (silent !== true) showToast('Pengaturan struk disimpan.');
     }
     // ===== Notifikasi =====
-    const APP_VERSION = 'v30';
+    const APP_VERSION = 'v1.0';
     const APP_CHANGELOG = [
+      { v: 'v1.0', judul: 'Rilis 1.0 + Laporan PDF', owner: 'Rilis resmi 1.0. Baru: Laporan Bulanan PDF di menu Keuangan (laba rugi, dompet, penjualan per menu, pengeluaran, modal owner, aset). Hanya Owner yang bisa mengunduh.', asisten: 'Rilis resmi 1.0. Perbaikan tampilan dan kestabilan.', operasional: 'Rilis resmi 1.0. Perbaikan tampilan dan kestabilan.' },
+      { v: 'v31', judul: 'Dompet baru: HPP, Operasional, Cadangan, Dana Aset', owner: 'Keuangan disederhanakan: Omzet, HPP, Laba Kotor, Laba Bersih kini angka status. Ada 4 dompet: HPP, Operasional, Cadangan, Dana Aset (Kas Real = jumlah keempatnya). Pengeluaran ditolak bila total dana tidak cukup (catat Investasi dulu). Aset & Peralatan punya pilihan Dibayar dari.', asisten: 'Keuangan kini memakai 4 dompet (HPP, Operasional, Cadangan, Dana Aset) dan papan Status Usaha. Pengeluaran ditolak bila dana tidak cukup; hubungi Owner.', operasional: 'Pembelian bahan akan ditolak bila dana tidak cukup; hubungi Owner.' },
       { v: 'v30', judul: 'Lebih hemat kuota & cetak struk', owner: 'Aplikasi kini lebih hemat kuota & kuota server: pengecekan data baru ringan dan berhenti saat aplikasi ditutup/di latar belakang. Juga ada cetak struk (Android + RawBT).', asisten: 'Aplikasi kini lebih hemat kuota & kuota server: pengecekan data baru ringan dan berhenti saat aplikasi ditutup/di latar belakang. Juga ada cetak struk (Android + RawBT).', operasional: 'Aplikasi kini lebih hemat kuota & kuota server: pengecekan data baru ringan dan berhenti saat aplikasi ditutup/di latar belakang. Juga ada cetak struk (Android + RawBT).' },
       { v: 'v26', judul: 'Notifikasi, hak akses & opname baru', owner: 'Ada lonceng notifikasi (perubahan data, input baru, persetujuan opname, peringatan). Tabel Hak Akses & notifikasi per role ada di Pengaturan. Stok Opname kini bertanggal dengan pemutihan dan persetujuan Owner. Menu disusun ulang. Titik impas simulator diperbaiki.',
         asisten: 'Ada lonceng notifikasi (perubahan data, input baru, peringatan). Angka keuangan kini sama dengan Owner. Stok Opname baru: hasil input menunggu persetujuan Owner. Menu disusun ulang.',
@@ -9136,7 +9344,10 @@
         }
         if (currentRole !== 'operasional' && roleCan('n', 'peringatan_kas')) {
           const K = computeKasCukup();
-          if (K && K.kasBebas < 0) out.push({ tone: 'red', judul: `Kas kurang ${formatRp(Math.abs(K.kasBebas))} untuk kewajiban`, detail: 'Lihat menu Keuangan > Kecukupan Kas.' });
+          if (K && K.saldoBebas < 0) out.push({ tone: 'red', judul: `Saldo bebas minus ${formatRp(Math.abs(K.saldoBebas))} setelah kewajiban`, detail: 'Lihat menu Keuangan > Saldo Bebas.' });
+          { const W = computeFinanceEngine().wallets;
+            if (W.HPP < -500000) out.push({ tone: 'red', judul: `Dompet HPP minus ${formatRp(-W.HPP)}`, detail: 'Belanja bahan mendahului penjualan. Periksa penjualan yang belum tercatat atau catat investasi.' });
+            if (W.OPS < -500000) out.push({ tone: 'red', judul: `Dompet Operasional minus ${formatRp(-W.OPS)}`, detail: 'Pengeluaran operasional melebihi laba kotor & cadangan.' }); }
           const pay = getMonthlyPayrollSummary(activeMonth);
           if (pay && Number(pay.sisaBelumDibayar || 0) > 0) out.push({ tone: 'amber', judul: `Gaji belum dibayar ${formatRp(pay.sisaBelumDibayar)} (${activeMonth})`, detail: '' });
         }
@@ -9763,12 +9974,13 @@
       if (total < terbayar) { showToast('Total tagihan tidak boleh lebih kecil dari yang sudah dibayar.', 'error'); return; }
       if (nominal > total - terbayar) { showToast('Pembayaran melebihi sisa tagihan.', 'error'); return; }
       if (fcPayMode === 'sebagian' && nominal >= total - terbayar) { showToast('Untuk pembayaran penuh, pilih tombol Lunas.', 'error'); return; }
+      if (fundsBlocked(nominal)) return;
       const kanal = document.getElementById('fcpay-kanal').value;
       const tanggal = document.getElementById('fcpay-tanggal').value || TODAY_STR;
       const ket = document.getElementById('fcpay-ket').value.trim();
       bill.nominal = total;
       appState.expenses.unshift({
-        id: Date.now(), tanggal, jenis: 'BOP', dompet: 'Dompet Operasional', kanal,
+        id: Date.now(), tanggal, jenis: 'BOP', dompet: 'OPS', kanal,
         kategori: `Fixed Cost: ${bill.nama}`, fixedCostBillId: bill.id, nominal,
         keterangan: ket || `Pembayaran ${bill.nama} • ${bill.periodKey}${fcPayMode === 'sebagian' ? ' (sebagian)' : ' (lunas)'}`
       });
@@ -10100,6 +10312,5 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW gagal:', e)));
     }
 </script>
-
 </body>
 </html>
